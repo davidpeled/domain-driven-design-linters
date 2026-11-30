@@ -128,7 +128,7 @@ open question in the Python design for C#: ports take the `I` prefix, implementa
 Two layouts are common in .NET: one project with layer folders (`Ordering/Domain/Model/`), and one project per
 layer (`Ordering.Domain/Model/`, the Clean Architecture template). The layer folder is the **innermost folder
 under the root whose name, or whose last dot-separated part, matches a layer**: `Ordering.Domain` is the domain
-layer, `Ordering/Domain` too. Nested bounded contexts (`Ordering/Billing/Domain/`) resolve to their own layers.
+layer, `Ordering/Domain` too, and so is `Acme.Sales.Domain` whatever the length of the prefix. Nested bounded contexts (`Ordering/Billing/Domain/`) resolve to their own layers.
 
 The root defaults to the **parent of the project folder** (`build_property.ProjectDir`, which the package makes
 visible to the analyzer), so the project folder itself can be a layer. `ddd.root` overrides it, relative to the

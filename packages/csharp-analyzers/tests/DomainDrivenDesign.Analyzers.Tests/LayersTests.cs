@@ -42,6 +42,9 @@ public class LayersTests
     [Theory]
     [InlineData("/repo/src/Ordering/Domain/Model/OrderEntity.cs", "domain", "Model", "Entity")]
     [InlineData("/repo/src/Ordering.Domain/Model/OrderEntity.cs", "domain", "Model", "Entity")]
+    [InlineData("/repo/src/Acme.Sales.Domain/Model/OrderEntity.cs", "domain", "Model", "Entity")]
+    [InlineData("/repo/src/Acme.Sales.Infrastructure/Persistence/SqlOrderRepository.cs", "infrastructure", "Persistence", "Repository")]
+    [InlineData("/repo/src/Acme.Sales.Presentation/Controllers/OrderController.cs", "presentation", "Controllers", "Controller")]
     [InlineData("/repo/src/Ordering/Billing/Application/Services/InvoiceService.cs", "application", "Services", "Service")]
     [InlineData("/repo/src/Ordering/Domain/Model/Order.Validation.cs", "domain", "Model", null)]
     [InlineData("/repo/src/Ordering/Application/Services/OrderService.Logging.cs", "application", "Services", "Service")]
@@ -76,6 +79,8 @@ public class LayersTests
     [InlineData("Ordering.Infrastructure.Persistence", "PostgresOrderRepository", "infrastructure", "Repository")]
     [InlineData("Ordering.Application.Interfaces", "IOrderService", "application", "Interface")]
     [InlineData("Ordering.Shared", "Guard", null, null)]
+    [InlineData("Acme.Sales.Infrastructure.Persistence", "SqlOrderRepository", "infrastructure", "Repository")]
+    [InlineData("Acme.Sales.Application.Services", "OrderService", "application", "Service")]
     public void Namespaces_are_classified_by_segment(string ns, string type, string? layer, string? kind)
     {
         var info = Layers.ClassifyNamespace(ns, type, Defaults);

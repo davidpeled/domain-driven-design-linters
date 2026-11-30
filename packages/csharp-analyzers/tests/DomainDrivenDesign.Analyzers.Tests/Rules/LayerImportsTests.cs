@@ -158,6 +158,24 @@ public class LayerImportsTests
     }
 
     [Fact]
+    public void One_project_per_layer_with_a_multi_part_name()
+    {
+        // src/Acme.Sales.Application/Acme.Sales.Application.csproj referencing Acme.Sales.Infrastructure.
+        var infrastructure = Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create(
+                "Acme.Sales.Infrastructure",
+                [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText("namespace Acme.Sales.Infrastructure.Persistence; public class SqlOrderRepository {}")],
+                Analyze.Framework,
+                new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary))
+            .ToMetadataReference();
+        var problems = Analyze.Files(
+            [("Services/OrderService.cs", "using Acme.Sales.Infrastructure.Persistence;\nnamespace Acme.Sales.Application.Services;\nclass OrderService {}")],
+            projectDir: "/repo/src/Acme.Sales.Application/",
+            assemblyName: "Acme.Sales.Application",
+            references: [infrastructure]).Only(Code);
+        Assert.Equal(["DDD003 1:1"], problems.Brief());
+    }
+
+    [Fact]
     public void Allowed_layers_can_be_changed()
     {
         var settings = Analyze.Settings(("ddd.rules.layer-imports.allow.domain", "domain, infrastructure/config"));

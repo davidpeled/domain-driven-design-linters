@@ -57,8 +57,14 @@ Layer folders are found anywhere under the parent of the project folder, so both
 ```
 src/Ordering/Domain/Model/OrderEntity.cs           one project, layer folders inside it
 src/Ordering.Domain/Model/OrderEntity.cs           one project per layer (Clean Architecture template)
+src/Acme.Sales.Domain/Model/OrderEntity.cs         the same with a longer prefix: the last part names the layer
 src/Ordering/Billing/Domain/Model/Invoice.cs       nested bounded contexts get their own layers
 ```
+
+With one project per layer, name each folder and project `<Prefix>.<Layer>` (`Acme.Sales.Domain/Acme.Sales.Domain.csproj`,
+`Acme.Sales.Application`, `Acme.Sales.Infrastructure`, `Acme.Sales.Presentation`) and keep the namespaces matching
+(`Acme.Sales.Infrastructure.Persistence`). Types from the referenced projects are then placed in their layers by
+namespace, so `Acme.Sales.Presentation` using a concrete class from `Acme.Sales.Infrastructure` is reported.
 
 Code outside the layer folders (`Program.cs`, `Bootstrap/`, `DependencyInjection.cs` at the project root) is not
 checked. That is where the composition root goes: the one place that builds concrete classes and wires them
