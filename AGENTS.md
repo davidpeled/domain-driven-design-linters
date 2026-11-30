@@ -6,28 +6,36 @@ Monorepo of linting packages that enforce Domain-Driven Design architecture.
   Design and decisions: `docs/architecture/eslint-plugin.md`.
 - `packages/python-plugin`: `flake8-domain-driven-design`, flake8 plugin and `ddd-lint` CLI (Python 3.11+,
   uv, not an npm workspace). Design: `docs/architecture/python-plugin.md` (only what differs from the ESLint one).
+- `packages/csharp-analyzers`: `DomainDrivenDesign.Analyzers`, Roslyn analyzers on NuGet (.NET 10 SDK, not an npm
+  workspace). Design: `docs/architecture/csharp-analyzers.md`.
 
-Read the design doc before changing a rule's behavior. Both plugins implement the same rules; a change to
-one rule's behavior belongs in both, or the difference is recorded in `docs/architecture/python-plugin.md`.
+Read the design doc before changing a rule's behavior. All three plugins implement the same rules; a change to
+one rule's behavior belongs in all of them, or the difference is recorded in `docs/architecture/python-plugin.md`
+or `docs/architecture/csharp-analyzers.md`.
 
 ## Layout
 
-| Path                                               | What                                                                              |
-| -------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `packages/eslint-plugin/src/rules/`                | One file per rule, registered in `src/rules/index.ts`                             |
-| `packages/eslint-plugin/src/utils/layers.ts`       | Default layer layout, `settings.ddd` resolution, file classification              |
-| `packages/eslint-plugin/tests/rules/`              | One RuleTester suite per rule                                                     |
-| `docs/eslint-plugin/rules/`                        | One doc page per rule                                                             |
-| `packages/eslint-plugin/bench/`                    | Rule benchmark and its baseline                                                   |
-| `docs/architecture/`                               | Design docs                                                                       |
-| `examples/typescript/ordering-service/`            | Example DDD service that must pass every rule (test fixture and reference layout) |
-| `examples/typescript/ordering-service-violations/` | One file per rule that breaks it, headed `// expect: ddd/<rule>`                  |
-| `scripts/`                                         | Repo-level gates: licenses, package size                                          |
-| `packages/python-plugin/src/flake8_ddd/rules/`     | One module per rule (`DDD00N`), registered in `rules/__init__.py`                 |
-| `packages/python-plugin/src/flake8_ddd/layers.py`  | File classification; `settings.py` holds the defaults and `[tool.ddd]` loading    |
-| `packages/python-plugin/tests/`                    | pytest: one suite per rule in `rules/`, plus settings, CLI, plugin, examples      |
-| `docs/python-plugin/`                              | `getting-started.md` and one doc page per rule                                    |
-| `examples/python/`                                 | Same ordering service and violations for Python (`# expect: DDD00N`)              |
+| Path                                                                   | What                                                                                    |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `packages/eslint-plugin/src/rules/`                                    | One file per rule, registered in `src/rules/index.ts`                                   |
+| `packages/eslint-plugin/src/utils/layers.ts`                           | Default layer layout, `settings.ddd` resolution, file classification                    |
+| `packages/eslint-plugin/tests/rules/`                                  | One RuleTester suite per rule                                                           |
+| `docs/eslint-plugin/rules/`                                            | One doc page per rule                                                                   |
+| `packages/eslint-plugin/bench/`                                        | Rule benchmark and its baseline                                                         |
+| `docs/architecture/`                                                   | Design docs                                                                             |
+| `examples/typescript/ordering-service/`                                | Example DDD service that must pass every rule (test fixture and reference layout)       |
+| `examples/typescript/ordering-service-violations/`                     | One file per rule that breaks it, headed `// expect: ddd/<rule>`                        |
+| `scripts/`                                                             | Repo-level gates: licenses, package size                                                |
+| `packages/python-plugin/src/flake8_ddd/rules/`                         | One module per rule (`DDD00N`), registered in `rules/__init__.py`                       |
+| `packages/python-plugin/src/flake8_ddd/layers.py`                      | File classification; `settings.py` holds the defaults and `[tool.ddd]` loading          |
+| `packages/python-plugin/tests/`                                        | pytest: one suite per rule in `rules/`, plus settings, CLI, plugin, examples            |
+| `docs/python-plugin/`                                                  | `getting-started.md` and one doc page per rule                                          |
+| `examples/python/`                                                     | Same ordering service and violations for Python (`# expect: DDD00N`)                    |
+| `packages/csharp-analyzers/src/DomainDrivenDesign.Analyzers/Rules/`    | One class per rule (`DDD00N`), listed in `RuleRegistry.cs`                              |
+| `packages/csharp-analyzers/src/DomainDrivenDesign.Analyzers/Layers.cs` | File and namespace classification; `Settings.cs` holds the defaults and `ddd.*` loading |
+| `packages/csharp-analyzers/tests/`                                     | xunit: one suite per rule in `Rules/`, plus settings, layers, package, examples         |
+| `docs/csharp-analyzers/`                                               | `getting-started.md` and one doc page per rule                                          |
+| `examples/csharp/`                                                     | Same ordering service and violations for C# (`// expect: DDD00N`)                       |
 
 ## Rules when editing this repo
 
@@ -57,10 +65,28 @@ one rule's behavior belongs in both, or the difference is recorded in `docs/arch
 - Releases are tag-driven (`python-v<version>`), not Changesets. A PR that only touches Python still
   needs an empty changeset for the CI check.
 
+## Rules when editing the C# analyzers
+
+- In `packages/csharp-analyzers`, these must pass: `dotnet restore DomainDrivenDesign.Analyzers.sln --locked-mode`,
+  `dotnet format DomainDrivenDesign.Analyzers.sln --verify-no-changes`, `dotnet build -c Release` (warnings are
+  errors), `dotnet test -c Release -p:CollectCoverage=true` (95% line and branch coverage).
+- A new rule keeps the code it has in Python, gets a class in `Rules/` listed in `RuleRegistry`, a
+  `Rules/<Name>Tests.cs`, `docs/csharp-analyzers/rules/<name>.md` headed `# DDD00N <name>`, a README row and a
+  violation file in `examples/csharp/ordering-service-violations/`. `PackageTests` checks all of them.
+- Rules read `context.Info` (from `Layers.ClassifyFile`) and `context.Dependencies`. Never parse paths in a rule.
+- Every default stays overridable through `ddd.*` keys in `.globalconfig`.
+- The analyzer targets netstandard2.0 and builds against Microsoft.CodeAnalysis.CSharp 4.8 (the .NET 8 SDK) so it
+  loads in every supported host. Do not raise it without a stated reason.
+- The package has no dependencies; keep it that way.
+- Re-run the benchmark (`dotnet run -c Release --project bench/DomainDrivenDesign.Analyzers.Bench -- --files 1000`)
+  after changing a rule and compare with `bench/BASELINE.md`.
+- Releases are tag-driven (`csharp-v<version>`). A PR that only touches C# still needs an empty changeset.
+
 ## CI
 
 - `ci.yml`: `npm run check` on Node 22 and 24, rule benchmark, Python plugin checks on 3.11 and 3.14,
-  Python benchmark, changeset present. The `PR checks` job aggregates them for branch protection (`.github/rulesets/main.json`).
-- `security.yml`: npm audit, signatures, license check, pip-audit, dependency review, CodeQL, OSV (same scans as the author's other repos). See SECURITY.md.
+  Python benchmark, C# analyzers checks and benchmark on .NET 10, changeset present. The `PR checks` job aggregates them for branch protection (`.github/rulesets/main.json`).
+- `security.yml`: npm audit, signatures, license check, pip-audit, NuGet audit, dependency review, CodeQL, OSV (same scans as the author's other repos). See SECURITY.md.
 - `release.yml`: Changesets version PR, then npm publish of `eslint-plugin-domain-driven-design` with provenance (trusted publishing, `npm` environment). See CONTRIBUTING.md.
 - `release-python.yml`: on a `python-v*` tag, checks, builds and publishes `flake8-domain-driven-design` to PyPI (trusted publishing, `pypi` environment).
+- `release-csharp.yml`: on a `csharp-v*` tag, checks, packs and publishes `DomainDrivenDesign.Analyzers` to nuget.org (trusted publishing, `nuget` environment).

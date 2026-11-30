@@ -58,6 +58,35 @@ jobs:
           uv export --locked --all-groups --no-emit-project --format requirements-txt > requirements.txt
           uvx pip-audit --strict --disable-pip --requirement requirements.txt
 
+  nuget-audit:
+    name: NuGet audit (C# analyzers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/csharp-analyzers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # TODO: pin to a commit SHA like the other actions (see the README's nuget.org checklist).
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: packages/csharp-analyzers/global.json
+      # NuGetAudit (Directory.Build.props: all packages, any severity) turns an advisory into a restore error.
+      - name: Restore with NuGetAudit
+        run: dotnet restore DomainDrivenDesign.Analyzers.sln --locked-mode
+      # The package itself ships no dependencies, so this audits the analyzer's build references and the
+      # test and benchmark tooling, transitive ones included.
+      - name: List vulnerable packages
+        run: |
+          dotnet list DomainDrivenDesign.Analyzers.sln package --vulnerable --include-transitive --format json > vulnerable.json
+          if grep -q '"vulnerabilities"' vulnerable.json; then
+            cat vulnerable.json
+            echo "::error::A NuGet package has a known vulnerability."
+            exit 1
+          fi
+
   dependency-review:
     name: Dependency review
     if: github.event_name == 'pull_request'
@@ -67,7 +96,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Blocks a PR that adds a dependency (npm or GitHub Action) with a known high or critical advisory.
+      # Blocks a PR that adds a dependency (npm, NuGet or GitHub Action) with a known high or critical advisory.
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: high
@@ -83,7 +112,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [javascript-typescript, python, actions]
+        language: [javascript-typescript, python, csharp, actions]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -106,7 +135,7 @@ jobs:
       security-events: write
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
     with:
-      # Every lock file in the repo (package-lock.json, packages/python-plugin/uv.lock, ...). Recursive
+      # Every lock file in the repo (package-lock.json, packages/python-plugin/uv.lock, the C# packages.lock.json files, ...). Recursive
       # rather than a list, so the PR scan of the base branch does not fail on a lock file it lacks.
       scan-args: |-
         -r
@@ -121,7 +150,7 @@ jobs:
       security-events: write
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
     with:
-      # Every lock file in the repo (package-lock.json, packages/python-plugin/uv.lock, ...). Recursive
+      # Every lock file in the repo (package-lock.json, packages/python-plugin/uv.lock, the C# packages.lock.json files, ...). Recursive
       # rather than a list, so the PR scan of the base branch does not fail on a lock file it lacks.
       scan-args: |-
         -r

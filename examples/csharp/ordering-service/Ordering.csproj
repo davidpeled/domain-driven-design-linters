@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Example DDD service that passes every DomainDrivenDesign.Analyzers rule. See ../README.md. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Ordering</RootNamespace>
+    <AssemblyName>Ordering</AssemblyName>
+    <Nullable>enable</Nullable>
+    <!-- Explicit usings, so every file shows what it depends on. -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!--
+    In a real project: <PackageReference Include="DomainDrivenDesign.Analyzers" Version="0.1.0" PrivateAssets="all" />.
+    The example uses the analyzer from source, so it imports the package's props by hand.
+  -->
+  <Import Project="../../../packages/csharp-analyzers/src/DomainDrivenDesign.Analyzers/build/DomainDrivenDesign.Analyzers.props" />
+  <ItemGroup>
+    <ProjectReference Include="../../../packages/csharp-analyzers/src/DomainDrivenDesign.Analyzers/DomainDrivenDesign.Analyzers.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>
