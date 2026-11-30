@@ -6,3 +6,12 @@ coverage/
 *.log
 .env*
 bench-results/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.coverage
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
