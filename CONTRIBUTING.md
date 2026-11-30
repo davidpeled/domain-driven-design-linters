@@ -37,7 +37,7 @@ Every rule also needs a file in `examples/typescript/ordering-service-violations
    runs on every PR too.
 4. Review: [@davidpeled](https://github.com/davidpeled) is the code owner for the whole repo
    (`.github/CODEOWNERS`) and is requested for review automatically. To make that review
-   required, enable "Require review from Code Owners" in the branch protection rule for `main`.
+   required, set approvals to 1 and enable "Require review from Code Owners" in the `main` ruleset.
 
 ## Release process
 
@@ -57,8 +57,10 @@ Releases are automated with [Changesets](https://github.com/changesets/changeset
 2. **Workflow permissions**: Settings > Actions > General > Workflow permissions >
    "Read and write permissions" and "Allow GitHub Actions to create and approve pull requests".
 3. **Protect `main`** (Settings > Rules > Rulesets, target `main`):
-   - Require a pull request before merging, 1 approval, "Require review from Code Owners",
-     dismiss stale approvals, require conversation resolution.
+   - Require a pull request before merging, dismiss stale approvals, require conversation
+     resolution. Approvals are 0 while there is a single maintainer (GitHub does not let authors
+     approve their own PRs); raise to 1 with "Require review from Code Owners" once there is a
+     second maintainer.
    - Require status checks to pass, with branches up to date: `PR checks` (CI; it fails when
      any CI job fails), `npm audit`, `Dependency review`, `CodeQL (javascript-typescript)`,
      `CodeQL (actions)`.
