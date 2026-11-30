@@ -106,9 +106,11 @@ jobs:
       security-events: write
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
     with:
+      # Every lock file in the repo (package-lock.json, packages/python-plugin/uv.lock, ...). Recursive
+      # rather than a list, so the PR scan of the base branch does not fail on a lock file it lacks.
       scan-args: |-
-        --lockfile=package-lock.json
-        --lockfile=packages/python-plugin/uv.lock
+        -r
+        ./
 
   osv-scan-pr:
     name: OSV-Scanner (PR)
@@ -119,6 +121,8 @@ jobs:
       security-events: write
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
     with:
+      # Every lock file in the repo (package-lock.json, packages/python-plugin/uv.lock, ...). Recursive
+      # rather than a list, so the PR scan of the base branch does not fail on a lock file it lacks.
       scan-args: |-
-        --lockfile=package-lock.json
-        --lockfile=packages/python-plugin/uv.lock
+        -r
+        ./
