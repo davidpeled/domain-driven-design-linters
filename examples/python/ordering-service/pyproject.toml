@@ -1,0 +1,8 @@
+[project]
+name = "ordering-service"
+version = "0.0.0"
+description = "Example DDD service that passes every flake8-domain-driven-design rule"
+requires-python = ">=3.11"
+
+# The defaults fit this layout, so [tool.ddd] only needs to exist to mark the project root.
+[tool.ddd]
