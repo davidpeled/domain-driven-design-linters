@@ -11,6 +11,17 @@ npm install
 npm run check   # build, package size, format, lint (zero warnings), typecheck, tests + coverage
 ```
 
+The Python plugin (`packages/python-plugin`) is not an npm workspace. It needs
+[uv](https://docs.astral.sh/uv/) and Python 3.11+:
+
+```sh
+cd packages/python-plugin
+uv sync
+uv run ruff format --check . && uv run ruff check . && uv run mypy
+uv run coverage run -m pytest && uv run coverage report   # fails under 95% branch coverage
+uv run python bench/run.py --files 1000 --budget 5
+```
+
 ## Adding a rule
 
 ```sh
@@ -24,6 +35,13 @@ Every rule also needs a file in `examples/typescript/ordering-service-violations
 `// expect: ddd/<rule-name>`; the examples test fails until it exists. If the rule could flag the clean
 `examples/typescript/ordering-service`, adjust the example so it still passes every rule.
 
+A rule belongs in both plugins. For Python, add a module in `packages/python-plugin/src/flake8_ddd/rules/`
+with the next free `DDD` code, register it in `rules/__init__.py`, and add
+`tests/rules/test_<name>.py`, `docs/python-plugin/rules/<name>.md` (headed `# DDD00N <name>`), a row
+in `packages/python-plugin/README.md` and a file in `examples/python/ordering-service-violations/src/`
+headed `# expect: DDD00N`. `tests/test_plugin.py` and `tests/test_examples.py` fail until all of them
+exist. Codes are never reused.
+
 ## Pull requests
 
 1. Branch from `main`.
@@ -33,7 +51,8 @@ Every rule also needs a file in `examples/typescript/ordering-service-violations
 3. Open a PR. CI (`.github/workflows/ci.yml`) must pass: it runs `npm run check` on Node 22 and
    24, checks that a changeset is present, and benchmarks the rules (`npm run bench`; it fails
    above 5 ms of rule time per 1,000 lines). Run `npm run bench` locally when you add or change a
-   rule. The Security workflow (`.github/workflows/security.yml`, see [SECURITY.md](SECURITY.md))
+   rule. Changes to the Python plugin also run its checks on Python 3.11 and 3.14 and its own
+   benchmark (same budget). The Security workflow (`.github/workflows/security.yml`, see [SECURITY.md](SECURITY.md))
    runs on every PR too.
 4. Review: [@davidpeled](https://github.com/davidpeled) is the code owner for the whole repo
    (`.github/CODEOWNERS`) and is requested for review automatically. To make that review
@@ -62,8 +81,8 @@ Releases are automated with [Changesets](https://github.com/changesets/changeset
      approve their own PRs); raise to 1 with "Require review from Code Owners" once there is a
      second maintainer.
    - Require status checks to pass, with branches up to date: `PR checks` (CI; it fails when
-     any CI job fails), `npm audit`, `Dependency review`, `CodeQL (javascript-typescript)`,
-     `CodeQL (actions)`.
+     any CI job fails), `npm audit`, `pip-audit (Python plugin)`, `Dependency review`,
+     `CodeQL (javascript-typescript)`, `CodeQL (python)`, `CodeQL (actions)`.
    - Block force pushes and deletions. Optionally require linear history.
 
    Or apply it with the GitHub CLI: `gh api -X POST repos/davidpeled/domain-driven-design-linters/rulesets --input .github/rulesets/main.json`.
@@ -84,6 +103,26 @@ Releases are automated with [Changesets](https://github.com/changesets/changeset
    token with contents and pull-requests write on this repo). PRs opened with the default
    `GITHUB_TOKEN` do not trigger workflows, so without it the version PR has no CI runs and the
    required checks never report; you would have to push an empty commit to that branch yourself.
+
+### Python plugin release
+
+Changesets only handles npm packages. To release `flake8-domain-driven-design`:
+
+1. In a PR, bump `version` in `packages/python-plugin/pyproject.toml` (`uv version --bump minor`
+   inside that folder) and add an entry to `packages/python-plugin/CHANGELOG.md`. The PR still
+   needs an empty changeset (`npx changeset add --empty`).
+2. After it merges, tag the merge commit and push the tag:
+   `git tag python-v<version> && git push origin python-v<version>`.
+3. `.github/workflows/release-python.yml` checks that the tag matches the version, runs the checks,
+   builds, and publishes to PyPI with trusted publishing and attestations.
+
+> **TODO:** the first PyPI release has not happened yet. The steps are tracked in the
+> [README's next goals](README.md#todo-publish-the-python-plugin-to-pypi).
+
+One-time setup: on pypi.org, add a pending trusted publisher for project
+`flake8-domain-driven-design` with owner `davidpeled`, repository `domain-driven-design-linters`,
+workflow `release-python.yml` and environment `pypi`, and create the `pypi` environment in the
+repository settings (optionally with required reviewers). No API token is needed.
 
 ### Manual release (fallback)
 

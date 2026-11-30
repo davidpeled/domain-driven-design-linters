@@ -1,7 +1,7 @@
 name: CI
 
-# PR policy: every pull request to main must pass `npm run check` on Node 22 and 24, stay inside the
-# rule benchmark budget and carry a changeset. Branch protection only needs the "PR checks" job,
+# PR policy: every pull request to main must pass `npm run check` on Node 22 and 24, the Python
+# plugin's checks on Python 3.11 and 3.14, stay inside both rule benchmark budgets and carry a changeset. Branch protection only needs the "PR checks" job,
 # which fails when any of the others fails or is skipped unexpectedly.
 
 on:
@@ -65,6 +65,66 @@ jobs:
           path: bench-results/
           if-no-files-found: ignore
 
+  python:
+    name: Python plugin (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
+    defaults:
+      run:
+        working-directory: packages/python-plugin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run mypy
+      - name: Type-check the example service
+        run: uv run mypy --strict -p ordering
+        env:
+          MYPYPATH: ../../examples/python/ordering-service/src
+      # Coverage threshold: [tool.coverage.report] fail_under in pyproject.toml.
+      - run: uv run coverage run -m pytest
+      - run: uv run coverage report
+      - run: uv build
+      - name: Check the wheel size
+        run: |
+          size=$(stat -c %s dist/*.whl)
+          echo "wheel: ${size} bytes (budget 60000)"
+          test "$size" -le 60000
+
+  python-bench:
+    name: Python rule benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/python-plugin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.14"
+          enable-cache: true
+      - run: uv sync --locked
+      # Fails above 5 ms of rule time per 1,000 lines (see packages/python-plugin/bench/BASELINE.md).
+      - run: uv run python bench/run.py --files 1000 --budget 5 --out bench-results
+      - name: Add the report to the job summary
+        if: always()
+        run: |
+          if [ -f bench-results/report.md ]; then cat bench-results/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+
   changeset:
     name: Changeset present
     if: github.event_name == 'pull_request'
@@ -92,7 +152,7 @@ jobs:
   pr-checks:
     name: PR checks
     if: always()
-    needs: [check, bench, changeset]
+    needs: [check, bench, python, python-bench, changeset]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
