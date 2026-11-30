@@ -60,7 +60,7 @@ packages/
   python-plugin/     flake8 plugin and ddd-lint CLI (Python, uv; not an npm workspace)
   csharp-analyzers/  Roslyn analyzers NuGet package (.NET; not an npm workspace)
 .changeset/          Versioning and changelogs (Changesets)
-.github/workflows/   CI (check, benchmark, Python checks, C# checks), Security (npm audit, pip-audit, NuGet audit, dependency review, CodeQL, licenses, OSV), Release (Changesets + npm publish), Release (Python plugin, PyPI) and Release (C# analyzers, NuGet)
+.github/workflows/   CI (check, benchmark, Python checks, C# checks), Security (npm audit, pip-audit, NuGet audit, dependency review, CodeQL, licenses, OSV), Release (Changesets + npm publish) and Release (Python plugin, PyPI)
 ```
 
 New packages go in `packages/<name>` and are picked up automatically by the `workspaces` field in the root `package.json`.
@@ -76,8 +76,8 @@ Releases are automated with Changesets and GitHub Actions; see
 3. Merging that PR publishes the new version to npm with provenance.
 
 The Python plugin is released by pushing a `python-v<version>` tag; see
-[CONTRIBUTING.md](CONTRIBUTING.md#python-plugin-release). The C# analyzers are released by pushing a
-`csharp-v<version>` tag; see [CONTRIBUTING.md](CONTRIBUTING.md#c-analyzers-release).
+[CONTRIBUTING.md](CONTRIBUTING.md#python-plugin-release). The C# analyzers have no release workflow yet; see
+[CONTRIBUTING.md](CONTRIBUTING.md#c-analyzers-release).
 
 ## Architecture
 
@@ -110,20 +110,23 @@ tick it in the PR that finishes it.
 
 ### TODO: publish the C# analyzers to nuget.org
 
-`DomainDrivenDesign.Analyzers` 0.1.0 is built and tested but **not published yet**.
+`DomainDrivenDesign.Analyzers` 0.1.0 is built, tested and packed in CI but **not published yet**, and the release
+workflow comes in a later PR.
 
-- [ ] On nuget.org, add a trusted publishing policy (account menu, Trusted Publishing): owner
-      `davidpeled`, repository `domain-driven-design-linters`, workflow `release-csharp.yml`, environment
-      `nuget` ([details](CONTRIBUTING.md#c-analyzers-release)). Reserve the `DomainDrivenDesign.` ID prefix
-      if you want it.
-- [ ] In the repository settings, create the `nuget` environment (optionally with required reviewers) with a
-      `NUGET_USER` secret holding your nuget.org profile name (not your email).
-- [ ] Pin `actions/setup-dotnet` and `NuGet/login` to commit SHAs in `ci.yml`, `security.yml` and
-      `release-csharp.yml`, like the other actions (they use version tags for now, marked `TODO`).
 - [ ] Merge the PR that adds the C# analyzers and check that its new CI jobs pass on GitHub
       (`C# analyzers`, `C# rule benchmark`, `NuGet audit (C# analyzers)`, `CodeQL (csharp)`).
 - [ ] Apply the updated ruleset so those checks are required:
       `gh api -X PUT repos/davidpeled/domain-driven-design-linters/rulesets/<id> --input .github/rulesets/main.json`.
+- [ ] Pin `actions/setup-dotnet` to a commit SHA in `ci.yml` and `security.yml`, like the other actions (it
+      uses the `v5` tag for now, marked `TODO`).
+- [ ] Add `release-csharp.yml`, mirroring `release-python.yml`: on a `csharp-v*` tag, check that the tag matches
+      `<Version>` in the analyzer's `.csproj`, run the checks, `dotnet pack`, and push to nuget.org with trusted
+      publishing (`NuGet/login` pinned to a commit SHA, `nuget` environment, `id-token: write`).
+- [ ] On nuget.org, add a trusted publishing policy (account menu, Trusted Publishing): owner `davidpeled`,
+      repository `domain-driven-design-linters`, workflow `release-csharp.yml`, environment `nuget`. Reserve the
+      `DomainDrivenDesign.` ID prefix if you want it.
+- [ ] In the repository settings, create the `nuget` environment (optionally with required reviewers) with a
+      `NUGET_USER` secret holding your nuget.org profile name (not your email).
 - [ ] Tag the merge commit and push it: `git tag csharp-v0.1.0 && git push origin csharp-v0.1.0`.
 - [ ] Check that `dotnet add package DomainDrivenDesign.Analyzers` works in a new project and that a file in
       the wrong layer gets `DDD001` on `dotnet build`.

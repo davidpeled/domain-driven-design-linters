@@ -148,25 +148,15 @@ repository settings (optionally with required reviewers). No API token is needed
 
 ### C# analyzers release
 
-Changesets does not handle NuGet either. To release `DomainDrivenDesign.Analyzers`:
+Changesets does not handle NuGet either. The version lives in `<Version>` in
+`packages/csharp-analyzers/src/DomainDrivenDesign.Analyzers/DomainDrivenDesign.Analyzers.csproj`, with release
+notes in `packages/csharp-analyzers/CHANGELOG.md`. CI packs the package on every PR (`dotnet pack`, 60 kB
+budget) but nothing publishes it.
 
-1. In a PR, bump `<Version>` in
-   `packages/csharp-analyzers/src/DomainDrivenDesign.Analyzers/DomainDrivenDesign.Analyzers.csproj` and add
-   an entry to `packages/csharp-analyzers/CHANGELOG.md`. The PR still needs an empty changeset.
-2. After it merges, tag the merge commit and push the tag:
-   `git tag csharp-v<version> && git push origin csharp-v<version>`.
-3. `.github/workflows/release-csharp.yml` checks that the tag matches the version, runs the checks, packs,
-   and pushes to nuget.org with trusted publishing: `NuGet/login` trades the job's OIDC token for an API key
-   that lives for one hour.
-
-> **TODO:** the first nuget.org release has not happened yet. The steps are tracked in the
+> **TODO:** there is no release workflow yet. It will mirror the Python one: a `csharp-v<version>` tag runs
+> `release-csharp.yml`, which checks the tag against the version, runs the checks, packs and pushes to nuget.org
+> with trusted publishing (a `nuget` environment, no stored API key). The steps are tracked in the
 > [README's next goals](README.md#todo-publish-the-c-analyzers-to-nugetorg).
-
-One-time setup: on nuget.org, open your account menu > Trusted Publishing and add a policy with owner
-`davidpeled`, repository `domain-driven-design-linters`, workflow `release-csharp.yml` and environment
-`nuget`. A policy created before the package exists is temporary and becomes permanent with the first push.
-In the repository settings, create the `nuget` environment (optionally with required reviewers) and give it a
-`NUGET_USER` secret holding your nuget.org profile name. No API key is stored.
 
 ### Manual release (fallback)
 
