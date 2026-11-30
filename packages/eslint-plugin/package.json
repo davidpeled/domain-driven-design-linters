@@ -1,0 +1,74 @@
+{
+  "name": "eslint-plugin-domain-driven-design",
+  "version": "0.0.0",
+  "description": "ESLint rules that enforce Domain-Driven Design architecture boundaries",
+  "author": {
+    "name": "David",
+    "url": "https://github.com/davidpeled"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/davidpeled/domain-driven-design-linters.git",
+    "directory": "packages/eslint-plugin"
+  },
+  "homepage": "https://github.com/davidpeled/domain-driven-design-linters#readme",
+  "bugs": {
+    "url": "https://github.com/davidpeled/domain-driven-design-linters/issues"
+  },
+  "keywords": [
+    "eslint",
+    "eslintplugin",
+    "eslint-plugin",
+    "ddd",
+    "domain-driven-design",
+    "architecture"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
+  },
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:watch": "vitest",
+    "new-rule": "node scripts/new-rule.ts",
+    "prepublishOnly": "npm run build",
+    "bench": "npm run build && node bench/run.ts"
+  },
+  "dependencies": {
+    "@typescript-eslint/utils": "^8.74.0"
+  },
+  "peerDependencies": {
+    "eslint": "^9.0.0 || ^10.0.0"
+  },
+  "devDependencies": {
+    "@typescript-eslint/parser": "^8.74.0",
+    "@typescript-eslint/rule-tester": "^8.74.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
