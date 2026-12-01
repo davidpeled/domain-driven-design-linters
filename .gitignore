@@ -15,3 +15,11 @@ __pycache__/
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
+
+# C#
+bin/
+obj/
+TestResults/
+coverage.cobertura.xml
+coverage.json
+*.nupkg

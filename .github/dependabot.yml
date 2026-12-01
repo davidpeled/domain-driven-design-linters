@@ -23,6 +23,21 @@ updates:
     groups:
       python-dev:
         patterns: ["*"]
+  - package-ecosystem: nuget
+    directory: /packages/csharp-analyzers
+    schedule:
+      interval: weekly
+    groups:
+      csharp-dev:
+        patterns: ["*"]
+    ignore:
+      # The analyzer builds against the Roslyn of the oldest supported SDK (.NET 8, Visual Studio 17.8),
+      # so it loads in every host from there on. See docs/architecture/csharp-analyzers.md.
+      - dependency-name: Microsoft.CodeAnalysis.CSharp
+  - package-ecosystem: dotnet-sdk
+    directory: /packages/csharp-analyzers
+    schedule:
+      interval: weekly
   - package-ecosystem: github-actions
     directory: /
     schedule:

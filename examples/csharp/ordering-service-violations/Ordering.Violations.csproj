@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    One file per DomainDrivenDesign.Analyzers rule, each breaking it on purpose (headed `// expect: DDD00N`),
+    plus the clean files they need to compile. Analyzed in process by ExamplesTests; not built in CI.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Ordering</RootNamespace>
+    <AssemblyName>Ordering</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <Import Project="../../../packages/csharp-analyzers/src/DomainDrivenDesign.Analyzers/build/DomainDrivenDesign.Analyzers.props" />
+  <ItemGroup>
+    <ProjectReference Include="../../../packages/csharp-analyzers/src/DomainDrivenDesign.Analyzers/DomainDrivenDesign.Analyzers.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

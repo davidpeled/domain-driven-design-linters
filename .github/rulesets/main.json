@@ -32,7 +32,9 @@
           { "context": "CodeQL (javascript-typescript)", "integration_id": 15368 },
           { "context": "CodeQL (actions)", "integration_id": 15368 },
           { "context": "CodeQL (python)", "integration_id": 15368 },
-          { "context": "pip-audit (Python plugin)", "integration_id": 15368 }
+          { "context": "CodeQL (csharp)", "integration_id": 15368 },
+          { "context": "pip-audit (Python plugin)", "integration_id": 15368 },
+          { "context": "NuGet audit (C# analyzers)", "integration_id": 15368 }
         ]
       }
     }
