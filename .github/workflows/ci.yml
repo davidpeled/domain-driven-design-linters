@@ -138,7 +138,7 @@ jobs:
         with:
           persist-credentials: false
       # TODO: pin to a commit SHA like the other actions (see the README's nuget.org checklist).
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: packages/csharp-analyzers/global.json
       # Locked restore with NuGetAudit: a known vulnerable package fails the restore.
@@ -168,7 +168,7 @@ jobs:
         with:
           persist-credentials: false
       # TODO: pin to a commit SHA like the other actions (see the README's nuget.org checklist).
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: packages/csharp-analyzers/global.json
       # Fails above 5 ms of rule time per 1,000 lines (see packages/csharp-analyzers/bench/BASELINE.md).

@@ -70,7 +70,7 @@ jobs:
         with:
           persist-credentials: false
       # TODO: pin to a commit SHA like the other actions (see the README's nuget.org checklist).
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: packages/csharp-analyzers/global.json
       # NuGetAudit (Directory.Build.props: all packages, any severity) turns an advisory into a restore error.
