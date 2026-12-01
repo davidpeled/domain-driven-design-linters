@@ -22,6 +22,21 @@ uv run coverage run -m pytest && uv run coverage report   # fails under 95% bran
 uv run python bench/run.py --files 1000 --budget 5
 ```
 
+The C# analyzers (`packages/csharp-analyzers`) are not an npm workspace either. They need the
+[.NET 10 SDK](https://dotnet.microsoft.com/download) (`global.json`):
+
+```sh
+cd packages/csharp-analyzers
+dotnet restore DomainDrivenDesign.Analyzers.sln --locked-mode
+dotnet format DomainDrivenDesign.Analyzers.sln --verify-no-changes
+dotnet build DomainDrivenDesign.Analyzers.sln -c Release          # warnings are errors; builds the example service
+dotnet test DomainDrivenDesign.Analyzers.sln -c Release -p:CollectCoverage=true   # fails under 95% line or branch
+dotnet run -c Release --project bench/DomainDrivenDesign.Analyzers.Bench -- --files 1000 --budget 5
+```
+
+After changing a package version in `Directory.Packages.props`, run `dotnet restore --force-evaluate` to update
+the `packages.lock.json` files.
+
 ## Adding a rule
 
 ```sh
@@ -42,6 +57,12 @@ in `packages/python-plugin/README.md` and a file in `examples/python/ordering-se
 headed `# expect: DDD00N`. `tests/test_plugin.py` and `tests/test_examples.py` fail until all of them
 exist. Codes are never reused.
 
+For C#, add a class in `packages/csharp-analyzers/src/DomainDrivenDesign.Analyzers/Rules/` with the same
+code, list it in `RuleRegistry`, and add `tests/.../Rules/<Name>Tests.cs`,
+`docs/csharp-analyzers/rules/<name>.md` (headed `# DDD00N <name>`), a row in
+`packages/csharp-analyzers/README.md` and a file in `examples/csharp/ordering-service-violations/` headed
+`// expect: DDD00N`. `PackageTests` and `ExamplesTests` fail until all of them exist.
+
 ## Pull requests
 
 1. Branch from `main`.
@@ -52,7 +73,7 @@ exist. Codes are never reused.
    24, checks that a changeset is present, and benchmarks the rules (`npm run bench`; it fails
    above 5 ms of rule time per 1,000 lines). Run `npm run bench` locally when you add or change a
    rule. Changes to the Python plugin also run its checks on Python 3.11 and 3.14 and its own
-   benchmark (same budget). The Security workflow (`.github/workflows/security.yml`, see [SECURITY.md](SECURITY.md))
+   benchmark (same budget), and the C# analyzers' checks and benchmark run on .NET 10 (same budget). The Security workflow (`.github/workflows/security.yml`, see [SECURITY.md](SECURITY.md))
    runs on every PR too.
 4. Review: [@davidpeled](https://github.com/davidpeled) is the code owner for the whole repo
    (`.github/CODEOWNERS`) and is requested for review automatically. To make that review
@@ -81,8 +102,9 @@ Releases are automated with [Changesets](https://github.com/changesets/changeset
      approve their own PRs); raise to 1 with "Require review from Code Owners" once there is a
      second maintainer.
    - Require status checks to pass, with branches up to date: `PR checks` (CI; it fails when
-     any CI job fails), `npm audit`, `pip-audit (Python plugin)`, `Dependency review`,
-     `CodeQL (javascript-typescript)`, `CodeQL (python)`, `CodeQL (actions)`.
+     any CI job fails), `npm audit`, `pip-audit (Python plugin)`, `NuGet audit (C# analyzers)`,
+     `Dependency review`, `CodeQL (javascript-typescript)`, `CodeQL (python)`, `CodeQL (csharp)`,
+     `CodeQL (actions)`.
    - Block force pushes and deletions. Optionally require linear history.
 
    Or apply it with the GitHub CLI: `gh api -X POST repos/davidpeled/domain-driven-design-linters/rulesets --input .github/rulesets/main.json`.
@@ -123,6 +145,18 @@ One-time setup: on pypi.org, add a pending trusted publisher for project
 `flake8-domain-driven-design` with owner `davidpeled`, repository `domain-driven-design-linters`,
 workflow `release-python.yml` and environment `pypi`, and create the `pypi` environment in the
 repository settings (optionally with required reviewers). No API token is needed.
+
+### C# analyzers release
+
+Changesets does not handle NuGet either. The version lives in `<Version>` in
+`packages/csharp-analyzers/src/DomainDrivenDesign.Analyzers/DomainDrivenDesign.Analyzers.csproj`, with release
+notes in `packages/csharp-analyzers/CHANGELOG.md`. CI packs the package on every PR (`dotnet pack`, 60 kB
+budget) but nothing publishes it.
+
+> **TODO:** there is no release workflow yet. It will mirror the Python one: a `csharp-v<version>` tag runs
+> `release-csharp.yml`, which checks the tag against the version, runs the checks, packs and pushes to nuget.org
+> with trusted publishing (a `nuget` environment, no stored API key). The steps are tracked in the
+> [README's next goals](README.md#todo-publish-the-c-analyzers-to-nugetorg).
 
 ### Manual release (fallback)
 

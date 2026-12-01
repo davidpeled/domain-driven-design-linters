@@ -1,7 +1,8 @@
 name: CI
 
 # PR policy: every pull request to main must pass `npm run check` on Node 22 and 24, the Python
-# plugin's checks on Python 3.11 and 3.14, stay inside both rule benchmark budgets and carry a changeset. Branch protection only needs the "PR checks" job,
+# plugin's checks on Python 3.11 and 3.14, the C# analyzers' checks on .NET 10, stay inside all three rule
+# benchmark budgets and carry a changeset. Branch protection only needs the "PR checks" job,
 # which fails when any of the others fails or is skipped unexpectedly.
 
 on:
@@ -125,6 +126,58 @@ jobs:
         run: |
           if [ -f bench-results/report.md ]; then cat bench-results/report.md >> "$GITHUB_STEP_SUMMARY"; fi
 
+  csharp:
+    name: C# analyzers
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/csharp-analyzers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # TODO: pin to a commit SHA like the other actions (see the README's nuget.org checklist).
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: packages/csharp-analyzers/global.json
+      # Locked restore with NuGetAudit: a known vulnerable package fails the restore.
+      - run: dotnet restore DomainDrivenDesign.Analyzers.sln --locked-mode
+      - run: dotnet format DomainDrivenDesign.Analyzers.sln --verify-no-changes --no-restore
+      - run: dotnet format whitespace ../../examples/csharp/ordering-service-violations/Ordering.Violations.csproj --verify-no-changes
+      # Warnings are errors; builds the example service with every DDD rule set to error.
+      - run: dotnet build DomainDrivenDesign.Analyzers.sln -c Release --no-restore
+      # Coverage thresholds: <Threshold> in the test project (95% line and branch).
+      - run: dotnet test DomainDrivenDesign.Analyzers.sln -c Release --no-build -p:CollectCoverage=true
+      - run: dotnet pack src/DomainDrivenDesign.Analyzers -c Release --no-build -o dist
+      - name: Check the package size
+        run: |
+          size=$(stat -c %s dist/*.nupkg)
+          echo "nupkg: ${size} bytes (budget 60000)"
+          test "$size" -le 60000
+
+  csharp-bench:
+    name: C# rule benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/csharp-analyzers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # TODO: pin to a commit SHA like the other actions (see the README's nuget.org checklist).
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: packages/csharp-analyzers/global.json
+      # Fails above 5 ms of rule time per 1,000 lines (see packages/csharp-analyzers/bench/BASELINE.md).
+      - run: dotnet run -c Release --project bench/DomainDrivenDesign.Analyzers.Bench -- --files 1000 --budget 5 --out bench-results
+      - name: Add the report to the job summary
+        if: always()
+        run: |
+          if [ -f bench-results/report.md ]; then cat bench-results/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+
   changeset:
     name: Changeset present
     if: github.event_name == 'pull_request'
@@ -152,7 +205,7 @@ jobs:
   pr-checks:
     name: PR checks
     if: always()
-    needs: [check, bench, python, python-bench, changeset]
+    needs: [check, bench, python, python-bench, csharp, csharp-bench, changeset]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

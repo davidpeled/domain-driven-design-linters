@@ -1,0 +1,9 @@
+<Project>
+  <!--
+    Imported by projects that reference the DomainDrivenDesign.Analyzers package. The analyzer finds the
+    layer folders relative to the project folder, so it needs MSBuild's ProjectDir.
+  -->
+  <ItemGroup>
+    <CompilerVisibleProperty Include="ProjectDir" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,12 @@
+is_global = true
+
+# The defaults fit this layout, so no ddd.* keys are needed. Make every DDD rule an error.
+dotnet_diagnostic.DDD000.severity = error
+dotnet_diagnostic.DDD001.severity = error
+dotnet_diagnostic.DDD002.severity = error
+dotnet_diagnostic.DDD003.severity = error
+dotnet_diagnostic.DDD004.severity = error
+dotnet_diagnostic.DDD005.severity = error
+dotnet_diagnostic.DDD006.severity = error
+dotnet_diagnostic.DDD007.severity = error
+dotnet_diagnostic.DDD008.severity = error

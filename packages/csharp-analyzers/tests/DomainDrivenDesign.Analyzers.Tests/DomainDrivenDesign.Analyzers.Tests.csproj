@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      .NET 10 is the supported LTS. The tests compile against Roslyn 4.8 (Directory.Packages.props), the
+      oldest compiler the analyzer supports, so an API newer than the floor fails here.
+    -->
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- Test names read as sentences; messages are compared as written (no culture). -->
+    <NoWarn>$(NoWarn);CA1707;CA1305</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The example service is an ASP.NET Core app; ExamplesTests compiles it against the shared framework. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <PackageReference Include="coverlet.msbuild" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/DomainDrivenDesign.Analyzers/DomainDrivenDesign.Analyzers.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!-- Coverage gate: `dotnet test -p:CollectCoverage=true` fails below these. -->
+    <Include>[DomainDrivenDesign.Analyzers]*</Include>
+    <Threshold>95,95</Threshold>
+    <ThresholdType>line,branch</ThresholdType>
+    <ThresholdStat>total</ThresholdStat>
+    <CoverletOutputFormat>cobertura</CoverletOutputFormat>
+  </PropertyGroup>
+
+</Project>
