@@ -33,10 +33,11 @@
     "format:check": "prettier --check .",
     "new-rule": "npm run new-rule -w eslint-plugin-domain-driven-design --",
     "bench": "npm run bench -w eslint-plugin-domain-driven-design --",
-    "check": "npm run build && npm run check:size && npm run format:check && npm run lint && npm run typecheck && npm run test:coverage",
+    "check": "npm run build && npm run check:size && npm run check:changelogs && npm run format:check && npm run lint && npm run typecheck && npm run test:coverage",
     "audit": "npm audit --omit=dev --audit-level=moderate && npm audit --audit-level=high",
     "check:licenses": "node scripts/check-licenses.mjs",
     "check:size": "node scripts/check-package-size.mjs",
+    "check:changelogs": "node scripts/check-changelogs.mjs",
     "changeset": "changeset",
     "version-packages": "changeset version",
     "release": "npm run build && changeset publish"

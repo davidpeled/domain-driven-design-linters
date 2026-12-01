@@ -1,6 +1,13 @@
 # eslint-plugin-domain-driven-design
 
+[![npm](https://img.shields.io/npm/v/eslint-plugin-domain-driven-design)](https://www.npmjs.com/package/eslint-plugin-domain-driven-design)
+[![CI](https://github.com/davidpeled/domain-driven-design-linters/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/davidpeled/domain-driven-design-linters/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/davidpeled/domain-driven-design-linters/blob/main/LICENSE)
+
 ESLint rules that enforce Domain-Driven Design architecture boundaries.
+
+> **Pre-1.0.** Until 1.0, a minor version may change what a rule reports or rename a setting (the
+> [changelog](https://github.com/davidpeled/domain-driven-design-linters/blob/main/packages/eslint-plugin/CHANGELOG.md) says so); a patch version only fixes bugs. Rule names and codes stay the same.
 
 ## Install
 
