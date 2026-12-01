@@ -39,13 +39,14 @@ or `docs/architecture/csharp-analyzers.md`.
 
 ## Rules when editing this repo
 
-- `npm run check` must pass before you finish: build, package size, format, lint (zero warnings), typecheck, tests with coverage thresholds.
+- `npm run check` must pass before you finish: build, package size, changelogs, format, lint (zero warnings), typecheck, tests with coverage thresholds.
 - Add rules with `npm run new-rule <kebab-name>`, then fill in the rule, its tests (valid and invalid cases) and its doc, and add it to the rules table in `packages/eslint-plugin/README.md`.
 - Each new rule needs a violation fixture in `examples/typescript/ordering-service-violations/src/` (the examples test checks every rule is covered), and the clean example must keep passing.
 - Rules use `createRule` from `src/utils/create-rule.ts` and classify files with `getContextLayerInfo(context)` from `src/utils/layers.ts`. Never parse paths in a rule directly.
 - Every layout default (folders, kinds, sub-folders) must stay overridable through `settings.ddd`.
 - Re-run `npm run bench` after adding or changing a rule and compare with `packages/eslint-plugin/bench/BASELINE.md`.
-- Add a changeset (`npm run changeset`) for any user-facing package change.
+- Add a changeset (`npm run changeset`) for any user-facing package change. All packages are pre-1.0; the
+  version policy is in CONTRIBUTING.md#versioning.
 - Do not lower coverage thresholds, the package size budget or the benchmark budget to get a change through; raise them only with a stated reason.
 - TypeScript is pinned to 6.0.x because typescript-eslint does not support TypeScript 7 yet.
 - Keep the author fields, LICENSE and NOTICE in sync. Author: David (https://github.com/davidpeled).
@@ -62,8 +63,9 @@ or `docs/architecture/csharp-analyzers.md`.
 - Every default stays overridable through `[tool.ddd]`.
 - Re-run `uv run python bench/run.py --files 1000` after changing a rule and compare with `bench/BASELINE.md`.
 - The package has no runtime dependencies; keep it that way (flake8 is an optional extra).
-- Releases are tag-driven (`python-v<version>`), not Changesets. A PR that only touches Python still
-  needs an empty changeset for the CI check.
+- Releases are tag-driven (`python-v<version>`), not Changesets. A user-facing change gets a bullet under
+  `## Unreleased` in `packages/python-plugin/CHANGELOG.md` (format: CONTRIBUTING.md#changelogs). A PR that
+  only touches Python still needs an empty changeset for the CI check.
 
 ## Rules when editing the C# analyzers
 
@@ -80,8 +82,9 @@ or `docs/architecture/csharp-analyzers.md`.
 - The package has no dependencies; keep it that way.
 - Re-run the benchmark (`dotnet run -c Release --project bench/DomainDrivenDesign.Analyzers.Bench -- --files 1000`)
   after changing a rule and compare with `bench/BASELINE.md`.
-- Not published yet; a tag-driven release workflow (`csharp-v<version>`) comes later. A PR that only touches C#
-  still needs an empty changeset.
+- Not published yet; a tag-driven release workflow (`csharp-v<version>`) comes later. A user-facing change gets a
+  bullet under `## Unreleased` in `packages/csharp-analyzers/CHANGELOG.md`. A PR that only touches C# still needs
+  an empty changeset.
 
 ## CI
 

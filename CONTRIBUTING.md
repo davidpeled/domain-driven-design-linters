@@ -79,6 +79,37 @@ code, list it in `RuleRegistry`, and add `tests/.../Rules/<Name>Tests.cs`,
    (`.github/CODEOWNERS`) and is requested for review automatically. To make that review
    required, set approvals to 1 and enable "Require review from Code Owners" in the `main` ruleset.
 
+## Versioning
+
+Every package follows [Semantic Versioning](https://semver.org/) and is versioned on its own: a change to one
+plugin does not bump the others. All three started at **0.1.0** and stay **pre-1.0** while the rules and settings
+settle:
+
+| Change                                                                       | Before 1.0 | From 1.0 |
+| ---------------------------------------------------------------------------- | ---------- | -------- |
+| A rule reports more or different code, a setting is renamed or removed       | minor      | major    |
+| A new rule, a new setting, a new default kind or sub-folder (opt-in or safe) | minor      | minor    |
+| A bug fix, a false positive removed, a doc fix                               | patch      | patch    |
+
+A breaking change before 1.0 starts its changelog line with **Breaking:** and says how to migrate. Rule names
+and codes (`DDD001` to `DDD008`) are stable: a removed rule's code is never reused. A rule's behavior change
+belongs in all three plugins (see `AGENTS.md`), so it usually means a release of each, with matching changelog
+lines.
+
+### Changelogs
+
+Each package has a `CHANGELOG.md` in the same shape: `# <package name>`, then one `## x.y.z` per release,
+newest first, each with `### Major Changes`, `### Minor Changes` or `### Patch Changes` and one bullet per
+change. `npm run check:changelogs` (part of `npm run check`) fails when a changelog is out of shape or its
+newest version is not the package's version.
+
+- **npm** (`packages/eslint-plugin`): do not edit the changelog. Add a changeset (`npm run changeset`); the
+  version PR writes the entry.
+- **Python and C#** (`packages/python-plugin`, `packages/csharp-analyzers`): add your bullet under
+  `## Unreleased`, in the section for its bump, in the same PR as the change. A release renames
+  `## Unreleased` to the new version and adds an empty `## Unreleased` above it. These PRs still need an
+  empty changeset (`npx changeset add --empty`) for the CI check.
+
 ## Release process
 
 Releases are automated with [Changesets](https://github.com/changesets/changesets) and the
@@ -131,11 +162,13 @@ Releases are automated with [Changesets](https://github.com/changesets/changeset
 Changesets only handles npm packages. To release `flake8-domain-driven-design`:
 
 1. In a PR, bump `version` in `packages/python-plugin/pyproject.toml` (`uv version --bump minor`
-   inside that folder) and add an entry to `packages/python-plugin/CHANGELOG.md`. The PR still
-   needs an empty changeset (`npx changeset add --empty`).
+   inside that folder) and, in `packages/python-plugin/CHANGELOG.md`, rename `## Unreleased` to the new
+   version and add an empty `## Unreleased` above it ([Changelogs](#changelogs)). The PR still needs an
+   empty changeset (`npx changeset add --empty`).
 2. After it merges, tag the merge commit and push the tag:
    `git tag python-v<version> && git push origin python-v<version>`.
-3. `.github/workflows/release-python.yml` checks that the tag matches the version, runs the checks,
+3. `.github/workflows/release-python.yml` checks that the tag matches the version and that the changelog has
+   an entry for it, runs the checks,
    builds, and publishes to PyPI with trusted publishing and attestations.
 
 > **TODO:** the first PyPI release has not happened yet. The steps are tracked in the
@@ -150,7 +183,8 @@ repository settings (optionally with required reviewers). No API token is needed
 
 Changesets does not handle NuGet either. The version lives in `<Version>` in
 `packages/csharp-analyzers/src/DomainDrivenDesign.Analyzers/DomainDrivenDesign.Analyzers.csproj`, with release
-notes in `packages/csharp-analyzers/CHANGELOG.md`. CI packs the package on every PR (`dotnet pack`, 60 kB
+notes in `packages/csharp-analyzers/CHANGELOG.md` (bumped the same way as the Python one, see
+[Changelogs](#changelogs)). CI packs the package on every PR (`dotnet pack`, 60 kB
 budget) but nothing publishes it.
 
 > **TODO:** there is no release workflow yet. It will mirror the Python one: a `csharp-v<version>` tag runs

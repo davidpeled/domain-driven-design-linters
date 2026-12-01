@@ -39,6 +39,13 @@ jobs:
             echo "::error::Tag $TAG does not match pyproject.toml version ${version}."
             exit 1
           fi
+      - name: CHANGELOG.md has an entry for the version
+        run: |
+          version=$(uv version --short)
+          if ! grep -qx "## ${version}" CHANGELOG.md; then
+            echo "::error::packages/python-plugin/CHANGELOG.md has no \"## ${version}\" heading."
+            exit 1
+          fi
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run mypy

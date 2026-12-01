@@ -1,13 +1,21 @@
 # DDD Linters
 
+[![CI](https://github.com/davidpeled/domain-driven-design-linters/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/davidpeled/domain-driven-design-linters/actions/workflows/ci.yml)
+[![Security](https://github.com/davidpeled/domain-driven-design-linters/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/davidpeled/domain-driven-design-linters/actions/workflows/security.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A monorepo of linting packages that enforce **Domain-Driven Design** architecture rules
 (layer boundaries, bounded-context isolation, aggregate rules, and so on).
 
-| Package                                                        | Language   | Description                                  |
-| -------------------------------------------------------------- | ---------- | -------------------------------------------- |
-| [`eslint-plugin-domain-driven-design`](packages/eslint-plugin) | TypeScript | ESLint plugin with DDD rules                 |
-| [`flake8-domain-driven-design`](packages/python-plugin)        | Python     | flake8 plugin and `ddd-lint` CLI, same rules |
-| [`DomainDrivenDesign.Analyzers`](packages/csharp-analyzers)    | C#         | Roslyn analyzers (NuGet), same rules         |
+| Package                                                        | Language   | Version                                                                                                                                     | Changelog                                           | Description                                  |
+| -------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------- |
+| [`eslint-plugin-domain-driven-design`](packages/eslint-plugin) | TypeScript | [![npm](https://img.shields.io/npm/v/eslint-plugin-domain-driven-design)](https://www.npmjs.com/package/eslint-plugin-domain-driven-design) | [CHANGELOG](packages/eslint-plugin/CHANGELOG.md)    | ESLint plugin with DDD rules                 |
+| [`flake8-domain-driven-design`](packages/python-plugin)        | Python     | [![PyPI](https://img.shields.io/pypi/v/flake8-domain-driven-design)](https://pypi.org/project/flake8-domain-driven-design/)                 | [CHANGELOG](packages/python-plugin/CHANGELOG.md)    | flake8 plugin and `ddd-lint` CLI, same rules |
+| [`DomainDrivenDesign.Analyzers`](packages/csharp-analyzers)    | C#         | [![NuGet](https://img.shields.io/nuget/v/DomainDrivenDesign.Analyzers)](https://www.nuget.org/packages/DomainDrivenDesign.Analyzers)        | [CHANGELOG](packages/csharp-analyzers/CHANGELOG.md) | Roslyn analyzers (NuGet), same rules         |
+
+All three packages are **pre-1.0** (0.x). Until 1.0, a minor version may change what a rule reports or rename
+a setting, and the changelog says so; a patch version only fixes bugs. Rule names and codes (`DDD001` to
+`DDD008`) do not change. See [CONTRIBUTING.md](CONTRIBUTING.md#versioning).
 
 Adding the Python linter to your own project: [docs/python-plugin/getting-started.md](docs/python-plugin/getting-started.md).
 Adding the C# analyzers: [docs/csharp-analyzers/getting-started.md](docs/csharp-analyzers/getting-started.md).
@@ -40,6 +48,7 @@ npm run check   # build, package size, format, lint, typecheck, tests + coverage
 | `npm run audit`             | Check dependencies for known vulnerabilities (CVEs)      |
 | `npm run check:licenses`    | Check dependency licenses against the allow-lists        |
 | `npm run check:size`        | Check the npm package size budget (after a build)        |
+| `npm run check:changelogs`  | Check every package's CHANGELOG.md against its version   |
 | `npm run changeset`         | Record a release note for a package change               |
 | `npm run release`           | Build and publish changed packages to npm                |
 
@@ -68,16 +77,16 @@ Add a reference to the root `tsconfig.json` for each new TypeScript package.
 
 ## Releasing
 
-Releases are automated with Changesets and GitHub Actions; see
-[CONTRIBUTING.md](CONTRIBUTING.md#release-process).
+Each package is versioned and released on its own, with the same version scheme and changelog layout
+([CONTRIBUTING.md](CONTRIBUTING.md#versioning)):
 
-1. Add a changeset in your PR: `npm run changeset`.
-2. After merge, the Release workflow opens a "chore: version packages" PR.
-3. Merging that PR publishes the new version to npm with provenance.
+| Package                              | Version in                                           | Changelog entry                       | Released by                                      |
+| ------------------------------------ | ---------------------------------------------------- | ------------------------------------- | ------------------------------------------------ |
+| `eslint-plugin-domain-driven-design` | `packages/eslint-plugin/package.json`                | a changeset (`npm run changeset`)     | merging the "chore: version packages" PR (npm)   |
+| `flake8-domain-driven-design`        | `packages/python-plugin/pyproject.toml`              | `## Unreleased` in its `CHANGELOG.md` | a `python-v<version>` tag (PyPI)                 |
+| `DomainDrivenDesign.Analyzers`       | `<Version>` in `DomainDrivenDesign.Analyzers.csproj` | `## Unreleased` in its `CHANGELOG.md` | no workflow yet (nuget.org, `csharp-v<version>`) |
 
-The Python plugin is released by pushing a `python-v<version>` tag; see
-[CONTRIBUTING.md](CONTRIBUTING.md#python-plugin-release). The C# analyzers have no release workflow yet; see
-[CONTRIBUTING.md](CONTRIBUTING.md#c-analyzers-release).
+See [CONTRIBUTING.md](CONTRIBUTING.md#release-process) for the steps.
 
 ## Architecture
 
@@ -118,7 +127,7 @@ workflow comes in a later PR.
 - [ ] Apply the updated ruleset so those checks are required:
       `gh api -X PUT repos/davidpeled/domain-driven-design-linters/rulesets/<id> --input .github/rulesets/main.json`.
 - [ ] Pin `actions/setup-dotnet` to a commit SHA in `ci.yml` and `security.yml`, like the other actions (it
-      uses the `v5` tag for now, marked `TODO`).
+      uses the `v6` tag for now, marked `TODO`).
 - [ ] Add `release-csharp.yml`, mirroring `release-python.yml`: on a `csharp-v*` tag, check that the tag matches
       `<Version>` in the analyzer's `.csproj`, run the checks, `dotnet pack`, and push to nuget.org with trusted
       publishing (`NuGet/login` pinned to a commit SHA, `nuget` environment, `id-token: write`).
