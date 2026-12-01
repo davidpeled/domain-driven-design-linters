@@ -1,5 +1,10 @@
 # DomainDrivenDesign.Analyzers
 
+## Unreleased
+
 ## 0.1.0
 
-- First release: the eight rules of eslint-plugin-domain-driven-design and flake8-domain-driven-design for C# (DDD001 to DDD008), as Roslyn analyzers.
+### Minor Changes
+
+- First release: the eight rules of `eslint-plugin-domain-driven-design` and `flake8-domain-driven-design` for C#, as Roslyn analyzers with the same names and codes (`DDD001` to `DDD008`): `file-in-correct-layer`, `allowed-layer-subfolders`, `layer-imports`, `no-framework-in-domain`, `service-implements-port`, `depend-on-ports`, `ports-types-only` and `no-layer-barrels`.
+- Configured through `ddd.*` keys in `.globalconfig`; runs in `dotnet build`, Visual Studio, Rider and VS Code on the .NET 8 SDK (Roslyn 4.8) or newer.

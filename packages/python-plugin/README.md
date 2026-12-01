@@ -1,11 +1,19 @@
 # flake8-domain-driven-design
 
+[![PyPI](https://img.shields.io/pypi/v/flake8-domain-driven-design)](https://pypi.org/project/flake8-domain-driven-design/)
+[![Python versions](https://img.shields.io/pypi/pyversions/flake8-domain-driven-design)](https://pypi.org/project/flake8-domain-driven-design/)
+[![CI](https://github.com/davidpeled/domain-driven-design-linters/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/davidpeled/domain-driven-design-linters/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/davidpeled/domain-driven-design-linters/blob/main/LICENSE)
+
 flake8 plugin and CLI that enforce Domain-Driven Design architecture boundaries in Python: where code
 lives, which layer may import which, and that dependencies go through ports.
 
 The Python counterpart of
 [`eslint-plugin-domain-driven-design`](https://github.com/davidpeled/domain-driven-design-linters/tree/main/packages/eslint-plugin),
 with the same rules and layer model.
+
+> **Pre-1.0.** Until 1.0, a minor version may change what a rule reports or rename a setting (the
+> [changelog](https://github.com/davidpeled/domain-driven-design-linters/blob/main/packages/python-plugin/CHANGELOG.md) says so); a patch version only fixes bugs. Rule names and codes stay the same.
 
 ## Install
 
