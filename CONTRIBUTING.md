@@ -188,8 +188,9 @@ Changesets does not handle NuGet either. To release `DomainDrivenDesign.Analyzer
    `packages/csharp-analyzers/CHANGELOG.md`, rename `## Unreleased` to the new version and add an empty
    `## Unreleased` above it ([Changelogs](#changelogs)). The PR still needs an empty changeset
    (`npx changeset add --empty`).
-2. After it merges, tag the merge commit and push the tag:
-   `git tag csharp-v<version> && git push origin csharp-v<version>`.
+2. When it merges, `.github/workflows/tag-csharp.yml` sees a version with no `csharp-v<version>` tag, tags the
+   merge commit and starts the release. Merges that leave `<Version>` alone do nothing. (Pushing the tag by hand,
+   `git tag csharp-v<version> && git push origin csharp-v<version>`, still works.)
 3. `.github/workflows/release-csharp.yml` checks that the tag matches the version and that the changelog has an
    entry for it, runs the checks, packs, and pushes to nuget.org with trusted publishing.
 
