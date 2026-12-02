@@ -4,6 +4,13 @@
   "tags": ["lang:python", "scope:package"],
   "namedInputs": {
     "toolchain": [{ "env": "UV_PYTHON" }, "sharedGlobals"],
+    "published": [
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/pyproject.toml",
+      "{projectRoot}/README.md",
+      "{projectRoot}/LICENSE",
+      "{projectRoot}/NOTICE"
+    ],
     "production": [
       "{projectRoot}/src/**/*",
       "{projectRoot}/pyproject.toml",

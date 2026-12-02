@@ -1,7 +1,8 @@
 name: CI
 
 # PR policy: every pull request to main must pass the checks of every package its change reaches, stay inside
-# the rule benchmark budgets and carry a changeset. Nx decides what a change reaches: the `Workspace` job runs
+# the rule benchmark budgets, carry a changeset and, when it changes what a package publishes, a changelog
+# entry for that package. Nx decides what a change reaches: the `Workspace` job runs
 # `nx affected` against the PR base (or the previous commit of main) and each package job runs only when one of
 # its tasks is affected, then runs just those tasks (see nx.json and the project.json files). The ESLint plugin
 # runs on Node 22 and 24, the Python plugin on Python 3.11 and 3.14, the C# analyzers on .NET 10. A change to
@@ -11,6 +12,8 @@ name: CI
 on:
   pull_request:
     branches: [main]
+    # labeled/unlabeled: adding or removing the `no-changelog` label re-runs the changelog check.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
   workflow_dispatch:
@@ -76,6 +79,17 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: npx changeset status --since="origin/${BASE_REF}"
+      # Fails when a PR changes what a package publishes (the `published` input in its project.json) without
+      # a changelog entry: a changeset naming the npm package, a CHANGELOG.md bullet for Python and C#. The
+      # `no-changelog` label opts out; the release bot's version PR and Dependabot's PRs are exempt.
+      - name: Check changelog entries
+        if: >-
+          github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main' &&
+          github.event.pull_request.user.login != 'dependabot[bot]' &&
+          !contains(github.event.pull_request.labels.*.name, 'no-changelog')
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/check-changelog-entries.mjs "$BASE_SHA"
 
   check:
     name: ESLint plugin (Node ${{ matrix.node }})

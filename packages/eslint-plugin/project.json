@@ -11,6 +11,14 @@
       },
       "sharedGlobals"
     ],
+    "published": [
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/package.json",
+      "{projectRoot}/tsconfig.build.json",
+      "{projectRoot}/README.md",
+      "{projectRoot}/LICENSE",
+      "{projectRoot}/NOTICE"
+    ],
     "production": [
       "{projectRoot}/src/**/*",
       "{projectRoot}/package.json",
