@@ -1,0 +1,93 @@
+name: Release (C# analyzers)
+
+# Publishes DomainDrivenDesign.Analyzers to nuget.org when a `csharp-v<version>` tag is pushed. The tag must
+# match <Version> in packages/csharp-analyzers/src/DomainDrivenDesign.Analyzers/DomainDrivenDesign.Analyzers.csproj.
+# Trusted publishing (OIDC): NuGet/login swaps the workflow's token for a short-lived API key; no API key is
+# stored. The `nuget` environment holds a NUGET_USER secret (the nuget.org profile name). See CONTRIBUTING.md.
+
+on:
+  push:
+    tags: ["csharp-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-csharp
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/csharp-analyzers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: packages/csharp-analyzers/global.json
+      - name: Tag matches the package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(dotnet msbuild src/DomainDrivenDesign.Analyzers -getProperty:Version)
+          if [ "csharp-v${version}" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match <Version> ${version} in DomainDrivenDesign.Analyzers.csproj."
+            exit 1
+          fi
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+      - name: CHANGELOG.md has an entry for the version
+        run: |
+          if ! grep -qx "## ${VERSION}" CHANGELOG.md; then
+            echo "::error::packages/csharp-analyzers/CHANGELOG.md has no \"## ${VERSION}\" heading."
+            exit 1
+          fi
+      - run: dotnet restore DomainDrivenDesign.Analyzers.sln --locked-mode
+      - run: dotnet format DomainDrivenDesign.Analyzers.sln --verify-no-changes --no-restore
+      - run: dotnet build DomainDrivenDesign.Analyzers.sln -c Release --no-restore
+      - run: dotnet test DomainDrivenDesign.Analyzers.sln -c Release --no-build -p:CollectCoverage=true
+      - run: dotnet pack src/DomainDrivenDesign.Analyzers -c Release --no-build -o dist
+      - name: Check the package
+        run: |
+          test -f "dist/DomainDrivenDesign.Analyzers.${VERSION}.nupkg"
+          size=$(stat -c %s dist/*.nupkg)
+          echo "nupkg: ${size} bytes (budget 60000)"
+          test "$size" -le 60000
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: csharp-dist
+          path: packages/csharp-analyzers/dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish to nuget.org
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: nuget
+      url: https://www.nuget.org/packages/DomainDrivenDesign.Analyzers
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: csharp-dist
+          path: dist/
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - name: NuGet login (trusted publishing)
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      - name: Push to nuget.org
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push dist/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
