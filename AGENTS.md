@@ -82,7 +82,7 @@ or `docs/architecture/csharp-analyzers.md`.
 - The package has no dependencies; keep it that way.
 - Re-run the benchmark (`dotnet run -c Release --project bench/DomainDrivenDesign.Analyzers.Bench -- --files 1000`)
   after changing a rule and compare with `bench/BASELINE.md`.
-- Not published yet; a tag-driven release workflow (`csharp-v<version>`) comes later. A user-facing change gets a
+- Releases are tag-driven (`csharp-v<version>`), not Changesets. A user-facing change gets a
   bullet under `## Unreleased` in `packages/csharp-analyzers/CHANGELOG.md`. A PR that only touches C# still needs
   an empty changeset.
 
@@ -93,3 +93,4 @@ or `docs/architecture/csharp-analyzers.md`.
 - `security.yml`: npm audit, signatures, license check, pip-audit, NuGet audit, dependency review, CodeQL, OSV (same scans as the author's other repos). See SECURITY.md.
 - `release.yml`: Changesets version PR, then npm publish of `eslint-plugin-domain-driven-design` with provenance (trusted publishing, `npm` environment). See CONTRIBUTING.md.
 - `release-python.yml`: on a `python-v*` tag, checks, builds and publishes `flake8-domain-driven-design` to PyPI (trusted publishing, `pypi` environment).
+- `release-csharp.yml`: on a `csharp-v*` tag, checks, packs and publishes `DomainDrivenDesign.Analyzers` to nuget.org (trusted publishing, `nuget` environment, `NUGET_USER` secret).
