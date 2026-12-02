@@ -181,16 +181,26 @@ repository settings (optionally with required reviewers). No API token is needed
 
 ### C# analyzers release
 
-Changesets does not handle NuGet either. The version lives in `<Version>` in
-`packages/csharp-analyzers/src/DomainDrivenDesign.Analyzers/DomainDrivenDesign.Analyzers.csproj`, with release
-notes in `packages/csharp-analyzers/CHANGELOG.md` (bumped the same way as the Python one, see
-[Changelogs](#changelogs)). CI packs the package on every PR (`dotnet pack`, 60 kB
-budget) but nothing publishes it.
+Changesets does not handle NuGet either. To release `DomainDrivenDesign.Analyzers`:
 
-> **TODO:** there is no release workflow yet. It will mirror the Python one: a `csharp-v<version>` tag runs
-> `release-csharp.yml`, which checks the tag against the version, runs the checks, packs and pushes to nuget.org
-> with trusted publishing (a `nuget` environment, no stored API key). The steps are tracked in the
+1. In a PR, bump `<Version>` in
+   `packages/csharp-analyzers/src/DomainDrivenDesign.Analyzers/DomainDrivenDesign.Analyzers.csproj` and, in
+   `packages/csharp-analyzers/CHANGELOG.md`, rename `## Unreleased` to the new version and add an empty
+   `## Unreleased` above it ([Changelogs](#changelogs)). The PR still needs an empty changeset
+   (`npx changeset add --empty`).
+2. After it merges, tag the merge commit and push the tag:
+   `git tag csharp-v<version> && git push origin csharp-v<version>`.
+3. `.github/workflows/release-csharp.yml` checks that the tag matches the version and that the changelog has an
+   entry for it, runs the checks, packs, and pushes to nuget.org with trusted publishing.
+
+> **TODO:** the first nuget.org release has not happened yet. The steps are tracked in the
 > [README's next goals](README.md#todo-publish-the-c-analyzers-to-nugetorg).
+
+One-time setup: on nuget.org, add a trusted publishing policy (account menu > Trusted Publishing) with owner
+`davidpeled`, repository `domain-driven-design-linters`, workflow `release-csharp.yml` and environment `nuget`.
+In the repository settings, create the `nuget` environment (optionally with required reviewers) with a
+`NUGET_USER` secret holding your nuget.org profile name (not your email). No API key is stored: `NuGet/login`
+exchanges the workflow's OIDC token for a short-lived one.
 
 ### Manual release (fallback)
 

@@ -69,7 +69,7 @@ packages/
   python-plugin/     flake8 plugin and ddd-lint CLI (Python, uv; not an npm workspace)
   csharp-analyzers/  Roslyn analyzers NuGet package (.NET; not an npm workspace)
 .changeset/          Versioning and changelogs (Changesets)
-.github/workflows/   CI (check, benchmark, Python checks, C# checks), Security (npm audit, pip-audit, NuGet audit, dependency review, CodeQL, licenses, OSV), Release (Changesets + npm publish) and Release (Python plugin, PyPI)
+.github/workflows/   CI (check, benchmark, Python checks, C# checks), Security (npm audit, pip-audit, NuGet audit, dependency review, CodeQL, licenses, OSV), Release (Changesets + npm publish), Release (Python plugin, PyPI) and Release (C# analyzers, nuget.org)
 ```
 
 New packages go in `packages/<name>` and are picked up automatically by the `workspaces` field in the root `package.json`.
@@ -80,11 +80,11 @@ Add a reference to the root `tsconfig.json` for each new TypeScript package.
 Each package is versioned and released on its own, with the same version scheme and changelog layout
 ([CONTRIBUTING.md](CONTRIBUTING.md#versioning)):
 
-| Package                              | Version in                                           | Changelog entry                       | Released by                                      |
-| ------------------------------------ | ---------------------------------------------------- | ------------------------------------- | ------------------------------------------------ |
-| `eslint-plugin-domain-driven-design` | `packages/eslint-plugin/package.json`                | a changeset (`npm run changeset`)     | merging the "chore: version packages" PR (npm)   |
-| `flake8-domain-driven-design`        | `packages/python-plugin/pyproject.toml`              | `## Unreleased` in its `CHANGELOG.md` | a `python-v<version>` tag (PyPI)                 |
-| `DomainDrivenDesign.Analyzers`       | `<Version>` in `DomainDrivenDesign.Analyzers.csproj` | `## Unreleased` in its `CHANGELOG.md` | no workflow yet (nuget.org, `csharp-v<version>`) |
+| Package                              | Version in                                           | Changelog entry                       | Released by                                    |
+| ------------------------------------ | ---------------------------------------------------- | ------------------------------------- | ---------------------------------------------- |
+| `eslint-plugin-domain-driven-design` | `packages/eslint-plugin/package.json`                | a changeset (`npm run changeset`)     | merging the "chore: version packages" PR (npm) |
+| `flake8-domain-driven-design`        | `packages/python-plugin/pyproject.toml`              | `## Unreleased` in its `CHANGELOG.md` | a `python-v<version>` tag (PyPI)               |
+| `DomainDrivenDesign.Analyzers`       | `<Version>` in `DomainDrivenDesign.Analyzers.csproj` | `## Unreleased` in its `CHANGELOG.md` | a `csharp-v<version>` tag (nuget.org)          |
 
 See [CONTRIBUTING.md](CONTRIBUTING.md#release-process) for the steps.
 
@@ -119,16 +119,14 @@ tick it in the PR that finishes it.
 
 ### TODO: publish the C# analyzers to nuget.org
 
-`DomainDrivenDesign.Analyzers` 0.1.0 is built, tested and packed in CI but **not published yet**, and the release
-workflow comes in a later PR.
+`DomainDrivenDesign.Analyzers` 0.1.0 is built, tested and packed in CI but **not published yet**.
 
-- [ ] Merge the PR that adds the C# analyzers and check that its new CI jobs pass on GitHub
+- [x] Merge the PR that adds the C# analyzers and check that its new CI jobs pass on GitHub
       (`C# analyzers`, `C# rule benchmark`, `NuGet audit (C# analyzers)`, `CodeQL (csharp)`).
 - [ ] Apply the updated ruleset so those checks are required:
       `gh api -X PUT repos/davidpeled/domain-driven-design-linters/rulesets/<id> --input .github/rulesets/main.json`.
-- [ ] Pin `actions/setup-dotnet` to a commit SHA in `ci.yml` and `security.yml`, like the other actions (it
-      uses the `v6` tag for now, marked `TODO`).
-- [ ] Add `release-csharp.yml`, mirroring `release-python.yml`: on a `csharp-v*` tag, check that the tag matches
+- [x] Pin `actions/setup-dotnet` to a commit SHA in `ci.yml` and `security.yml`, like the other actions.
+- [x] Add `release-csharp.yml`, mirroring `release-python.yml`: on a `csharp-v*` tag, check that the tag matches
       `<Version>` in the analyzer's `.csproj`, run the checks, `dotnet pack`, and push to nuget.org with trusted
       publishing (`NuGet/login` pinned to a commit SHA, `nuget` environment, `id-token: write`).
 - [ ] On nuget.org, add a trusted publishing policy (account menu, Trusted Publishing): owner `davidpeled`,
