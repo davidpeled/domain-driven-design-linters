@@ -51,7 +51,8 @@ or `docs/architecture/csharp-analyzers.md`.
 - Rules use `createRule` from `src/utils/create-rule.ts` and classify files with `getContextLayerInfo(context)` from `src/utils/layers.ts`. Never parse paths in a rule directly.
 - Every layout default (folders, kinds, sub-folders) must stay overridable through `settings.ddd`.
 - Re-run `npm run bench` after adding or changing a rule and compare with `packages/eslint-plugin/bench/BASELINE.md`.
-- Add a changeset (`npm run changeset`) for any user-facing package change. All packages are pre-1.0; the
+- Add a changeset (`npm run changeset`) for any user-facing package change; CI fails a PR that changes a package's
+  `published` files (project.json) without one, or without a CHANGELOG.md bullet for Python and C#. All packages are pre-1.0; the
   version policy is in CONTRIBUTING.md#versioning.
 - Do not lower coverage thresholds, the package size budget or the benchmark budget to get a change through; raise them only with a stated reason.
 - TypeScript is pinned to 6.0.x because typescript-eslint does not support TypeScript 7 yet.
@@ -96,7 +97,8 @@ or `docs/architecture/csharp-analyzers.md`.
 
 ## CI
 
-- `ci.yml`: the `Workspace` job (format, changelogs, changeset present) runs `scripts/ci-affected.mjs`, which
+- `ci.yml`: the `Workspace` job (format, changelogs, changeset present, a changelog entry for every package whose
+  `published` files change unless the PR has the `no-changelog` label) runs `scripts/ci-affected.mjs`, which
   asks `nx affected` which package jobs the change reaches; those jobs run only their affected Nx tasks through
   `.github/actions/nx`: the ESLint plugin on Node 22 and 24, the Python plugin on 3.11 and 3.14, the C#
   analyzers on .NET 10, and each package's rule benchmark. A change to `nx.json` or `ci.yml` runs everything.

@@ -4,6 +4,13 @@
   "tags": ["lang:csharp", "scope:package"],
   "namedInputs": {
     "toolchain": ["sharedGlobals"],
+    "published": [
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/Directory.Build.props",
+      "{projectRoot}/README.md",
+      "{projectRoot}/LICENSE",
+      "{projectRoot}/NOTICE"
+    ],
     "production": [
       "{projectRoot}/src/**/*",
       "{projectRoot}/Directory.Build.props",
