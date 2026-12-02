@@ -37,6 +37,39 @@ dotnet run -c Release --project bench/DomainDrivenDesign.Analyzers.Bench -- --fi
 After changing a package version in `Directory.Packages.props`, run `dotnet restore --force-evaluate` to update
 the `packages.lock.json` files.
 
+## Nx
+
+The repo is an [Nx](https://nx.dev) workspace. Each package is an Nx project with a `project.json`, and the root
+`project.json` (project `workspace`) holds the repo-wide checks. The targets have the same names in every
+language:
+
+| Target         | `workspace`            | `eslint-plugin`           | `python-plugin`        | `csharp-analyzers`             |
+| -------------- | ---------------------- | ------------------------- | ---------------------- | ------------------------------ |
+| `format-check` | Prettier, whole repo   |                           | `ruff format --check`  | `dotnet format`                |
+| `lint`         | ESLint on `scripts/`   | ESLint (zero warnings)    | `ruff check`           |                                |
+| `typecheck`    |                        | `tsc`, plugin and example | `mypy`, plugin/example |                                |
+| `build`        |                        | `tsc` to `dist/`          |                        | `dotnet build` (incl. example) |
+| `test`         |                        | Vitest + coverage         | pytest + coverage      | xunit + coverage               |
+| `package`      |                        | npm pack size budget      | `uv build`, size       | `dotnet pack`, size            |
+| `bench`        |                        | rule benchmark            | rule benchmark         | rule benchmark                 |
+| `changelogs`   | `check-changelogs.mjs` |                           |                        |                                |
+
+```sh
+npx nx run python-plugin:test                    # one target of one package
+npx nx run-many -t lint test -p csharp-analyzers # several targets
+npm run affected                                 # every check a change (vs main) reaches
+npx nx affected -t test --base=HEAD~1            # against another base
+npx nx run python-plugin:bench --files 1000 --budget 5   # extra arguments go to the command
+npx nx graph                                     # the project graph in a browser
+```
+
+`nx affected` works per task: each target lists its `inputs` in `project.json` (its own sources, plus the
+example service and doc pages it reads: the Python and C# tests compare their rules with the ESLint plugin's
+docs, so a new ESLint rule doc runs their tests too). A change to `nx.json` or `.github/workflows/ci.yml` runs
+everything. Results are cached in `.nx/` (not committed); the .NET build, test and pack targets are not
+cached, MSBuild has its own incremental build. A new target that reads files outside its package must list them
+in its `inputs`, or `nx affected` will skip it when only those files change.
+
 ## Adding a rule
 
 ```sh
@@ -69,12 +102,13 @@ code, list it in `RuleRegistry`, and add `tests/.../Rules/<Name>Tests.cs`,
 2. Add a changeset describing the user-facing change: `npm run changeset`
    (pick the package and `patch`, `minor` or `major`). For changes that need no release,
    use `npx changeset add --empty`.
-3. Open a PR. CI (`.github/workflows/ci.yml`) must pass: it runs `npm run check` on Node 22 and
-   24, checks that a changeset is present, and benchmarks the rules (`npm run bench`; it fails
-   above 5 ms of rule time per 1,000 lines). Run `npm run bench` locally when you add or change a
-   rule. Changes to the Python plugin also run its checks on Python 3.11 and 3.14 and its own
-   benchmark (same budget), and the C# analyzers' checks and benchmark run on .NET 10 (same budget). The Security workflow (`.github/workflows/security.yml`, see [SECURITY.md](SECURITY.md))
-   runs on every PR too.
+3. Open a PR. CI (`.github/workflows/ci.yml`) must pass. Its `Workspace` job checks formatting, the changelogs
+   and that a changeset is present, then asks `nx affected` which packages the change reaches; only their jobs
+   run, and only the affected tasks within them ([Nx](#nx)). The ESLint plugin's checks run on Node 22 and 24,
+   the Python plugin's on Python 3.11 and 3.14 and the C# analyzers' on .NET 10, and each package's rule
+   benchmark fails above 5 ms of rule time per 1,000 lines. Run `npm run bench` locally when you add or change
+   a rule. The Security workflow (`.github/workflows/security.yml`, see [SECURITY.md](SECURITY.md)) runs on
+   every PR too.
 4. Review: [@davidpeled](https://github.com/davidpeled) is the code owner for the whole repo
    (`.github/CODEOWNERS`) and is requested for review automatically. To make that review
    required, set approvals to 1 and enable "Require review from Code Owners" in the `main` ruleset.

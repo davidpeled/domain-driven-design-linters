@@ -51,17 +51,14 @@ jobs:
             echo "::error::packages/csharp-analyzers/CHANGELOG.md has no \"## ${VERSION}\" heading."
             exit 1
           fi
-      - run: dotnet restore DomainDrivenDesign.Analyzers.sln --locked-mode
-      - run: dotnet format DomainDrivenDesign.Analyzers.sln --verify-no-changes --no-restore
-      - run: dotnet build DomainDrivenDesign.Analyzers.sln -c Release --no-restore
-      - run: dotnet test DomainDrivenDesign.Analyzers.sln -c Release --no-build -p:CollectCoverage=true
-      - run: dotnet pack src/DomainDrivenDesign.Analyzers -c Release --no-build -o dist
+      # The same Nx targets as CI: locked restore, format, build (warnings are errors), tests with coverage
+      # thresholds, then pack into dist/ with the package size budget (packages/csharp-analyzers/project.json).
+      - uses: ./.github/actions/nx
+        with:
+          project: csharp-analyzers
+          targets: format-check build test package
       - name: Check the package
-        run: |
-          test -f "dist/DomainDrivenDesign.Analyzers.${VERSION}.nupkg"
-          size=$(stat -c %s dist/*.nupkg)
-          echo "nupkg: ${size} bytes (budget 60000)"
-          test "$size" -le 60000
+        run: test -f "dist/DomainDrivenDesign.Analyzers.${VERSION}.nupkg"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: csharp-dist
