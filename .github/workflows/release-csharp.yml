@@ -1,6 +1,7 @@
 name: Release (C# analyzers)
 
-# Publishes DomainDrivenDesign.Analyzers to nuget.org when a `csharp-v<version>` tag is pushed. The tag must
+# Publishes DomainDrivenDesign.Analyzers to nuget.org when a `csharp-v<version>` tag is pushed, or when
+# tag-csharp.yml dispatches it on that tag after a merge to main that bumps the version. The tag must
 # match <Version> in packages/csharp-analyzers/src/DomainDrivenDesign.Analyzers/DomainDrivenDesign.Analyzers.csproj.
 # Trusted publishing (OIDC): NuGet/login swaps the workflow's token for a short-lived API key; no API key is
 # stored. The `nuget` environment holds a NUGET_USER secret (the nuget.org profile name). See CONTRIBUTING.md.
@@ -8,6 +9,9 @@ name: Release (C# analyzers)
 on:
   push:
     tags: ["csharp-v*"]
+  # tag-csharp.yml starts it this way (a tag pushed with GITHUB_TOKEN does not trigger `push`). Run on any
+  # other ref, it stops at the tag check below.
+  workflow_dispatch:
 
 permissions:
   contents: read
