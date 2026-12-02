@@ -1,9 +1,12 @@
 name: CI
 
-# PR policy: every pull request to main must pass `npm run check` on Node 22 and 24, the Python
-# plugin's checks on Python 3.11 and 3.14, the C# analyzers' checks on .NET 10, stay inside all three rule
-# benchmark budgets and carry a changeset. Branch protection only needs the "PR checks" job,
-# which fails when any of the others fails or is skipped unexpectedly.
+# PR policy: every pull request to main must pass the checks of every package its change reaches, stay inside
+# the rule benchmark budgets and carry a changeset. Nx decides what a change reaches: the `Workspace` job runs
+# `nx affected` against the PR base (or the previous commit of main) and each package job runs only when one of
+# its tasks is affected, then runs just those tasks (see nx.json and the project.json files). The ESLint plugin
+# runs on Node 22 and 24, the Python plugin on Python 3.11 and 3.14, the C# analyzers on .NET 10. A change to
+# nx.json or this workflow runs everything, and so does a manual run. Branch protection only needs the
+# "PR checks" job, which fails when any of the others fails; a skipped package job counts as passed.
 
 on:
   pull_request:
@@ -20,8 +23,64 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  workspace:
+    name: Workspace
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      base: ${{ steps.base.outputs.base }}
+      eslint-plugin: ${{ steps.affected.outputs.eslint-plugin }}
+      eslint-plugin-bench: ${{ steps.affected.outputs.eslint-plugin-bench }}
+      python-plugin: ${{ steps.affected.outputs.python-plugin }}
+      python-plugin-bench: ${{ steps.affected.outputs.python-plugin-bench }}
+      csharp-analyzers: ${{ steps.affected.outputs.csharp-analyzers }}
+      csharp-analyzers-bench: ${{ steps.affected.outputs.csharp-analyzers-bench }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # nx affected diffs against the base commit
+          persist-credentials: false
+      - name: Pick the base commit
+        id: base
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT" in
+            pull_request) base="$PR_BASE" ;;
+            push) base="$PUSH_BEFORE" ;;
+            *) base="" ;;
+          esac
+          if [ -n "$base" ] && ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            echo "::notice::Base commit ${base} is not in the history (new branch or force push); running every task."
+            base=""
+          fi
+          echo "base=${base}" >> "$GITHUB_OUTPUT"
+      # Format (Prettier, whole repo), lint of the repo scripts, changelog shapes.
+      - uses: ./.github/actions/nx
+        with:
+          project: workspace
+          targets: format-check lint changelogs
+          base: ${{ steps.base.outputs.base }}
+      - name: Decide which package jobs run
+        id: affected
+        env:
+          BASE: ${{ steps.base.outputs.base }}
+        run: node scripts/ci-affected.mjs "$BASE" | tee -a "$GITHUB_OUTPUT"
+      # Fails when a PR changes a package without adding a changeset. Changes that need no release
+      # use an empty one: `npx changeset add --empty`. The release bot's version PR consumes the
+      # changesets, so it is exempt.
+      - name: Check for a changeset
+        if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: npx changeset status --since="origin/${BASE_REF}"
+
   check:
-    name: Check (Node ${{ matrix.node }})
+    name: ESLint plugin (Node ${{ matrix.node }})
+    needs: workspace
+    if: needs.workspace.outputs.eslint-plugin == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -31,187 +90,166 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # nx affected diffs against the base commit
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      # Lint (zero warnings), typecheck (plugin and example service), build, tests with coverage thresholds,
+      # package size.
+      - uses: ./.github/actions/nx
         with:
+          project: eslint-plugin
+          targets: lint typecheck build test package
           node-version: ${{ matrix.node }}
-          cache: npm
-      - run: npm ci
-      # Build, package size, format, lint (zero warnings), typecheck, tests with coverage thresholds.
-      - run: npm run check
+          base: ${{ needs.workspace.outputs.base }}
 
   bench:
     name: Rule benchmark
+    needs: workspace
+    if: needs.workspace.outputs.eslint-plugin-bench == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # nx affected diffs against the base commit
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
       # Fails above 5 ms of rule time per 1,000 lines (see packages/eslint-plugin/bench/BASELINE.md).
-      - run: npm run bench -- --budget 5 --out bench-results
+      - uses: ./.github/actions/nx
+        with:
+          project: eslint-plugin
+          targets: bench
+          args: --budget 5 --out bench-results
+          base: ${{ needs.workspace.outputs.base }}
       - name: Add the report to the job summary
         if: always()
         run: |
-          if [ -f bench-results/report.md ]; then cat bench-results/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f packages/eslint-plugin/bench-results/report.md ]; then cat packages/eslint-plugin/bench-results/report.md >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: bench-results
-          path: bench-results/
+          path: packages/eslint-plugin/bench-results/
           if-no-files-found: ignore
 
   python:
     name: Python plugin (Python ${{ matrix.python }})
+    needs: workspace
+    if: needs.workspace.outputs.python-plugin == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         python: ["3.11", "3.14"]
-    defaults:
-      run:
-        working-directory: packages/python-plugin
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # nx affected diffs against the base commit
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: ${{ matrix.python }}
           enable-cache: true
-      - run: uv sync --locked
-      - run: uv run ruff format --check .
-      - run: uv run ruff check .
-      - run: uv run mypy
-      - name: Type-check the example service
-        run: uv run mypy --strict -p ordering
-        env:
-          MYPYPATH: ../../examples/python/ordering-service/src
-      # Coverage threshold: [tool.coverage.report] fail_under in pyproject.toml.
-      - run: uv run coverage run -m pytest
-      - run: uv run coverage report
-      - run: uv build
-      - name: Check the wheel size
-        run: |
-          size=$(stat -c %s dist/*.whl)
-          echo "wheel: ${size} bytes (budget 60000)"
-          test "$size" -le 60000
+      # ruff format and lint, mypy (plugin and example service), tests with the coverage threshold
+      # ([tool.coverage.report] fail_under in pyproject.toml), wheel build and size.
+      - uses: ./.github/actions/nx
+        with:
+          project: python-plugin
+          targets: format-check lint typecheck test package
+          base: ${{ needs.workspace.outputs.base }}
 
   python-bench:
     name: Python rule benchmark
+    needs: workspace
+    if: needs.workspace.outputs.python-plugin-bench == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: packages/python-plugin
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # nx affected diffs against the base commit
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: "3.14"
           enable-cache: true
-      - run: uv sync --locked
       # Fails above 5 ms of rule time per 1,000 lines (see packages/python-plugin/bench/BASELINE.md).
-      - run: uv run python bench/run.py --files 1000 --budget 5 --out bench-results
+      - uses: ./.github/actions/nx
+        with:
+          project: python-plugin
+          targets: bench
+          args: --files 1000 --budget 5 --out bench-results
+          base: ${{ needs.workspace.outputs.base }}
       - name: Add the report to the job summary
         if: always()
         run: |
-          if [ -f bench-results/report.md ]; then cat bench-results/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f packages/python-plugin/bench-results/report.md ]; then cat packages/python-plugin/bench-results/report.md >> "$GITHUB_STEP_SUMMARY"; fi
 
   csharp:
     name: C# analyzers
+    needs: workspace
+    if: needs.workspace.outputs.csharp-analyzers == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: packages/csharp-analyzers
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # nx affected diffs against the base commit
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: packages/csharp-analyzers/global.json
-      # Locked restore with NuGetAudit: a known vulnerable package fails the restore.
-      - run: dotnet restore DomainDrivenDesign.Analyzers.sln --locked-mode
-      - run: dotnet format DomainDrivenDesign.Analyzers.sln --verify-no-changes --no-restore
-      - run: dotnet format whitespace ../../examples/csharp/ordering-service-violations/Ordering.Violations.csproj --verify-no-changes
-      # Warnings are errors; builds the example service with every DDD rule set to error.
-      - run: dotnet build DomainDrivenDesign.Analyzers.sln -c Release --no-restore
-      # Coverage thresholds: <Threshold> in the test project (95% line and branch).
-      - run: dotnet test DomainDrivenDesign.Analyzers.sln -c Release --no-build -p:CollectCoverage=true
-      - run: dotnet pack src/DomainDrivenDesign.Analyzers -c Release --no-build -o dist
-      - name: Check the package size
-        run: |
-          size=$(stat -c %s dist/*.nupkg)
-          echo "nupkg: ${size} bytes (budget 60000)"
-          test "$size" -le 60000
+      # Locked restore with NuGetAudit (a known vulnerable package fails it), dotnet format, build with warnings
+      # as errors (includes the example service with every DDD rule set to error), tests with the coverage
+      # thresholds (<Threshold> in the test project), pack and package size.
+      - uses: ./.github/actions/nx
+        with:
+          project: csharp-analyzers
+          targets: format-check build test package
+          base: ${{ needs.workspace.outputs.base }}
 
   csharp-bench:
     name: C# rule benchmark
+    needs: workspace
+    if: needs.workspace.outputs.csharp-analyzers-bench == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: packages/csharp-analyzers
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # nx affected diffs against the base commit
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: packages/csharp-analyzers/global.json
       # Fails above 5 ms of rule time per 1,000 lines (see packages/csharp-analyzers/bench/BASELINE.md).
-      - run: dotnet run -c Release --project bench/DomainDrivenDesign.Analyzers.Bench -- --files 1000 --budget 5 --out bench-results
+      - uses: ./.github/actions/nx
+        with:
+          project: csharp-analyzers
+          targets: bench
+          args: --files 1000 --budget 5 --out bench-results
+          base: ${{ needs.workspace.outputs.base }}
       - name: Add the report to the job summary
         if: always()
         run: |
-          if [ -f bench-results/report.md ]; then cat bench-results/report.md >> "$GITHUB_STEP_SUMMARY"; fi
-
-  changeset:
-    name: Changeset present
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      # Fails when a PR changes a package without adding a changeset. Changes that need no release
-      # use an empty one: `npx changeset add --empty`. The release bot's version PR consumes the
-      # changesets, so it is exempt.
-      - name: Check for a changeset
-        if: github.head_ref != 'changeset-release/main'
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: npx changeset status --since="origin/${BASE_REF}"
+          if [ -f packages/csharp-analyzers/bench-results/report.md ]; then cat packages/csharp-analyzers/bench-results/report.md >> "$GITHUB_STEP_SUMMARY"; fi
 
   pr-checks:
     name: PR checks
     if: always()
-    needs: [check, bench, python, python-bench, csharp, csharp-bench, changeset]
+    needs: [workspace, check, bench, python, python-bench, csharp, csharp-bench]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: All required jobs passed
+      - name: All required jobs passed or were not needed
         env:
           RESULTS: ${{ toJSON(needs.*.result) }}
+          WORKSPACE: ${{ needs.workspace.result }}
         run: |
           echo "$RESULTS"
+          if [ "$WORKSPACE" != "success" ]; then
+            echo "::error::The Workspace job did not succeed, so the package jobs were not decided."
+            exit 1
+          fi
           if echo "$RESULTS" | grep -Eq '"(failure|cancelled)"'; then
             echo "::error::A required job failed or was cancelled."
             exit 1

@@ -34,15 +34,22 @@ npm install
 npm run check   # build, package size, format, lint, typecheck, tests + coverage
 ```
 
+The repo is an [Nx](https://nx.dev) workspace: each package is an Nx project (`project.json`) with the same
+targets (`format-check`, `lint`, `typecheck`, `build`, `test`, `package`, `bench`), whatever its language.
+`npx nx affected -t test` runs only the tests a change reaches, `npx nx run python-plugin:test` runs one
+package's, and results are cached locally. See [CONTRIBUTING.md](CONTRIBUTING.md#nx).
+
 ## Scripts
 
 | Command                     | What it does                                             |
 | --------------------------- | -------------------------------------------------------- |
-| `npm run build`             | Build every package to `dist/`                           |
-| `npm run test`              | Run every package's tests (Vitest)                       |
-| `npm run test:coverage`     | Run tests with coverage (fails below the thresholds)     |
-| `npm run typecheck`         | Type-check every package                                 |
-| `npm run lint` / `lint:fix` | Lint the whole repo                                      |
+| `npm run build`             | Build the ESLint plugin to `dist/`                       |
+| `npm run test`              | Run the ESLint plugin's tests with coverage (Vitest)     |
+| `npm run typecheck`         | Type-check the ESLint plugin and the TS example service  |
+| `npm run lint` / `lint:fix` | Lint the repo's TypeScript and scripts                   |
+| `npm run affected`          | Run the checks of every package a change reaches (Nx)    |
+| `npm run check:all`         | Run every package's checks (needs uv and the .NET SDK)   |
+| `npm run graph`             | Show the Nx project graph                                |
 | `npm run format`            | Format with Prettier                                     |
 | `npm run new-rule <name>`   | Scaffold a new ESLint rule (source, test, doc, registry) |
 | `npm run audit`             | Check dependencies for known vulnerabilities (CVEs)      |
