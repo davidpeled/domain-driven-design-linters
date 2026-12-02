@@ -1,0 +1,96 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "csharp-analyzers",
+  "tags": ["lang:csharp", "scope:package"],
+  "namedInputs": {
+    "toolchain": ["sharedGlobals"],
+    "published": [
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/Directory.Build.props",
+      "{projectRoot}/README.md",
+      "{projectRoot}/LICENSE",
+      "{projectRoot}/NOTICE"
+    ],
+    "production": [
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/Directory.Build.props",
+      "{projectRoot}/Directory.Packages.props",
+      "{projectRoot}/global.json",
+      "toolchain"
+    ],
+    "examples": ["{workspaceRoot}/examples/csharp/**/*"]
+  },
+  "targets": {
+    "install": {
+      "command": "dotnet restore DomainDrivenDesign.Analyzers.sln --locked-mode",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "cache": false,
+      "parallelism": false
+    },
+    "format-check": {
+      "commands": [
+        "dotnet format DomainDrivenDesign.Analyzers.sln --verify-no-changes --no-restore",
+        "dotnet format whitespace ../../examples/csharp/ordering-service-violations/Ordering.Violations.csproj --verify-no-changes"
+      ],
+      "options": {
+        "cwd": "{projectRoot}",
+        "parallel": false
+      },
+      "dependsOn": ["install"],
+      "inputs": ["default", "examples", "{workspaceRoot}/.editorconfig", "toolchain"],
+      "parallelism": false
+    },
+    "build": {
+      "command": "dotnet build DomainDrivenDesign.Analyzers.sln -c Release --no-restore",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["install"],
+      "cache": false,
+      "inputs": ["default", "examples", "toolchain"],
+      "parallelism": false
+    },
+    "test": {
+      "command": "dotnet test DomainDrivenDesign.Analyzers.sln -c Release --no-build -p:CollectCoverage=true",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["build"],
+      "cache": false,
+      "inputs": [
+        "default",
+        "examples",
+        "toolchain",
+        "{workspaceRoot}/docs/csharp-analyzers/**/*",
+        "{workspaceRoot}/docs/eslint-plugin/rules/*",
+        "{workspaceRoot}/docs/python-plugin/rules/*"
+      ],
+      "parallelism": false
+    },
+    "package": {
+      "command": "rm -rf dist && dotnet pack src/DomainDrivenDesign.Analyzers -c Release --no-build -o dist && size=$(cat dist/*.nupkg | wc -c) && echo \"nupkg: ${size} bytes (budget 60000)\" && test \"$size\" -le 60000",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["build"],
+      "inputs": [
+        "production",
+        "{projectRoot}/README.md",
+        "{projectRoot}/LICENSE",
+        "{projectRoot}/NOTICE"
+      ],
+      "outputs": ["{projectRoot}/dist"],
+      "parallelism": false
+    },
+    "bench": {
+      "command": "dotnet run -c Release --project bench/DomainDrivenDesign.Analyzers.Bench --",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "inputs": ["production", "{projectRoot}/bench/**/*"],
+      "parallelism": false
+    }
+  }
+}

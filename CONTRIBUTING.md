@@ -37,6 +37,39 @@ dotnet run -c Release --project bench/DomainDrivenDesign.Analyzers.Bench -- --fi
 After changing a package version in `Directory.Packages.props`, run `dotnet restore --force-evaluate` to update
 the `packages.lock.json` files.
 
+## Nx
+
+The repo is an [Nx](https://nx.dev) workspace. Each package is an Nx project with a `project.json`, and the root
+`project.json` (project `workspace`) holds the repo-wide checks. The targets have the same names in every
+language:
+
+| Target         | `workspace`            | `eslint-plugin`           | `python-plugin`        | `csharp-analyzers`             |
+| -------------- | ---------------------- | ------------------------- | ---------------------- | ------------------------------ |
+| `format-check` | Prettier, whole repo   |                           | `ruff format --check`  | `dotnet format`                |
+| `lint`         | ESLint on `scripts/`   | ESLint (zero warnings)    | `ruff check`           |                                |
+| `typecheck`    |                        | `tsc`, plugin and example | `mypy`, plugin/example |                                |
+| `build`        |                        | `tsc` to `dist/`          |                        | `dotnet build` (incl. example) |
+| `test`         |                        | Vitest + coverage         | pytest + coverage      | xunit + coverage               |
+| `package`      |                        | npm pack size budget      | `uv build`, size       | `dotnet pack`, size            |
+| `bench`        |                        | rule benchmark            | rule benchmark         | rule benchmark                 |
+| `changelogs`   | `check-changelogs.mjs` |                           |                        |                                |
+
+```sh
+npx nx run python-plugin:test                    # one target of one package
+npx nx run-many -t lint test -p csharp-analyzers # several targets
+npm run affected                                 # every check a change (vs main) reaches
+npx nx affected -t test --base=HEAD~1            # against another base
+npx nx run python-plugin:bench --files 1000 --budget 5   # extra arguments go to the command
+npx nx graph                                     # the project graph in a browser
+```
+
+`nx affected` works per task: each target lists its `inputs` in `project.json` (its own sources, plus the
+example service and doc pages it reads: the Python and C# tests compare their rules with the ESLint plugin's
+docs, so a new ESLint rule doc runs their tests too). A change to `nx.json` or `.github/workflows/ci.yml` runs
+everything. Results are cached in `.nx/` (not committed); the .NET build, test and pack targets are not
+cached, MSBuild has its own incremental build. A new target that reads files outside its package must list them
+in its `inputs`, or `nx affected` will skip it when only those files change.
+
 ## Adding a rule
 
 ```sh
@@ -69,12 +102,13 @@ code, list it in `RuleRegistry`, and add `tests/.../Rules/<Name>Tests.cs`,
 2. Add a changeset describing the user-facing change: `npm run changeset`
    (pick the package and `patch`, `minor` or `major`). For changes that need no release,
    use `npx changeset add --empty`.
-3. Open a PR. CI (`.github/workflows/ci.yml`) must pass: it runs `npm run check` on Node 22 and
-   24, checks that a changeset is present, and benchmarks the rules (`npm run bench`; it fails
-   above 5 ms of rule time per 1,000 lines). Run `npm run bench` locally when you add or change a
-   rule. Changes to the Python plugin also run its checks on Python 3.11 and 3.14 and its own
-   benchmark (same budget), and the C# analyzers' checks and benchmark run on .NET 10 (same budget). The Security workflow (`.github/workflows/security.yml`, see [SECURITY.md](SECURITY.md))
-   runs on every PR too.
+3. Open a PR. CI (`.github/workflows/ci.yml`) must pass. Its `Workspace` job checks formatting, the changelogs
+   and that a changeset is present, then asks `nx affected` which packages the change reaches; only their jobs
+   run, and only the affected tasks within them ([Nx](#nx)). The ESLint plugin's checks run on Node 22 and 24,
+   the Python plugin's on Python 3.11 and 3.14 and the C# analyzers' on .NET 10, and each package's rule
+   benchmark fails above 5 ms of rule time per 1,000 lines. Run `npm run bench` locally when you add or change
+   a rule. The Security workflow (`.github/workflows/security.yml`, see [SECURITY.md](SECURITY.md)) runs on
+   every PR too.
 4. Review: [@davidpeled](https://github.com/davidpeled) is the code owner for the whole repo
    (`.github/CODEOWNERS`) and is requested for review automatically. To make that review
    required, set approvals to 1 and enable "Require review from Code Owners" in the `main` ruleset.
@@ -109,6 +143,13 @@ newest version is not the package's version.
   `## Unreleased`, in the section for its bump, in the same PR as the change. A release renames
   `## Unreleased` to the new version and adds an empty `## Unreleased` above it. These PRs still need an
   empty changeset (`npx changeset add --empty`) for the CI check.
+
+A PR that changes what a package publishes needs that entry; CI's `Check changelog entries` step
+(`scripts/check-changelog-entries.mjs`) fails without it. What a package publishes is the `published` input in its
+`project.json`: its sources, manifest (`package.json`, `pyproject.toml`, `Directory.Build.props`), README, LICENSE
+and NOTICE. Tests, docs, examples, benchmarks and lock files never need one. For a change that ships but changes
+nothing for users (a README typo, a refactor), add the `no-changelog` label to the PR instead. The release bot's
+version PR and Dependabot's PRs are exempt.
 
 ## Release process
 
@@ -181,16 +222,24 @@ repository settings (optionally with required reviewers). No API token is needed
 
 ### C# analyzers release
 
-Changesets does not handle NuGet either. The version lives in `<Version>` in
-`packages/csharp-analyzers/src/DomainDrivenDesign.Analyzers/DomainDrivenDesign.Analyzers.csproj`, with release
-notes in `packages/csharp-analyzers/CHANGELOG.md` (bumped the same way as the Python one, see
-[Changelogs](#changelogs)). CI packs the package on every PR (`dotnet pack`, 60 kB
-budget) but nothing publishes it.
+Changesets does not handle NuGet either. To release `DomainDrivenDesign.Analyzers`:
 
-> **TODO:** there is no release workflow yet. It will mirror the Python one: a `csharp-v<version>` tag runs
-> `release-csharp.yml`, which checks the tag against the version, runs the checks, packs and pushes to nuget.org
-> with trusted publishing (a `nuget` environment, no stored API key). The steps are tracked in the
-> [README's next goals](README.md#todo-publish-the-c-analyzers-to-nugetorg).
+1. In a PR, bump `<Version>` in
+   `packages/csharp-analyzers/src/DomainDrivenDesign.Analyzers/DomainDrivenDesign.Analyzers.csproj` and, in
+   `packages/csharp-analyzers/CHANGELOG.md`, rename `## Unreleased` to the new version and add an empty
+   `## Unreleased` above it ([Changelogs](#changelogs)). The PR still needs an empty changeset
+   (`npx changeset add --empty`).
+2. When it merges, `.github/workflows/tag-csharp.yml` sees a version with no `csharp-v<version>` tag, tags the
+   merge commit and starts the release. Merges that leave `<Version>` alone do nothing. (Pushing the tag by hand,
+   `git tag csharp-v<version> && git push origin csharp-v<version>`, still works.)
+3. `.github/workflows/release-csharp.yml` checks that the tag matches the version and that the changelog has an
+   entry for it, runs the checks, packs, and pushes to nuget.org with trusted publishing.
+
+One-time setup: on nuget.org, add a trusted publishing policy (account menu > Trusted Publishing) with owner
+`davidpeled`, repository `domain-driven-design-linters`, workflow `release-csharp.yml`, environment `nuget` and package `DomainDrivenDesign.Analyzers`.
+In the repository settings, create the `nuget` environment (optionally with required reviewers) with a
+`NUGET_USER` secret holding your nuget.org profile name (not your email); the environment requires your approval and only accepts `csharp-v*` tags. No API key is stored: `NuGet/login`
+exchanges the workflow's OIDC token for a short-lived one.
 
 ### Manual release (fallback)
 

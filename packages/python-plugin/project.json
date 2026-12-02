@@ -1,0 +1,79 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "python-plugin",
+  "tags": ["lang:python", "scope:package"],
+  "namedInputs": {
+    "toolchain": [{ "env": "UV_PYTHON" }, "sharedGlobals"],
+    "published": [
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/pyproject.toml",
+      "{projectRoot}/README.md",
+      "{projectRoot}/LICENSE",
+      "{projectRoot}/NOTICE"
+    ],
+    "production": [
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/pyproject.toml",
+      "{projectRoot}/uv.lock",
+      "toolchain"
+    ],
+    "examples": ["{workspaceRoot}/examples/python/**/*"]
+  },
+  "targets": {
+    "install": {
+      "command": "uv sync --locked",
+      "options": { "cwd": "{projectRoot}" },
+      "cache": false
+    },
+    "format-check": {
+      "command": "uv run ruff format --check .",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["install"],
+      "inputs": ["default", "toolchain"]
+    },
+    "lint": {
+      "command": "uv run ruff check .",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["install"],
+      "inputs": ["default", "toolchain"]
+    },
+    "typecheck": {
+      "commands": [
+        "uv run mypy",
+        "MYPYPATH=../../examples/python/ordering-service/src uv run mypy --strict -p ordering"
+      ],
+      "options": { "cwd": "{projectRoot}", "parallel": false },
+      "dependsOn": ["install"],
+      "inputs": ["default", "examples", "toolchain"]
+    },
+    "test": {
+      "command": "uv run coverage run -m pytest && uv run coverage report",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["install"],
+      "inputs": [
+        "default",
+        "examples",
+        "toolchain",
+        "{workspaceRoot}/docs/python-plugin/**/*",
+        "{workspaceRoot}/docs/eslint-plugin/rules/*"
+      ]
+    },
+    "package": {
+      "command": "rm -rf dist && uv build && size=$(cat dist/*.whl | wc -c) && echo \"wheel: ${size} bytes (budget 60000)\" && test \"$size\" -le 60000",
+      "options": { "cwd": "{projectRoot}" },
+      "inputs": [
+        "production",
+        "{projectRoot}/README.md",
+        "{projectRoot}/LICENSE",
+        "{projectRoot}/NOTICE"
+      ],
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "bench": {
+      "command": "uv run python bench/run.py",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["install"],
+      "inputs": ["production", "{projectRoot}/bench/**/*"]
+    }
+  }
+}

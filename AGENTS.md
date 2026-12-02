@@ -9,6 +9,11 @@ Monorepo of linting packages that enforce Domain-Driven Design architecture.
 - `packages/csharp-analyzers`: `DomainDrivenDesign.Analyzers`, Roslyn analyzers on NuGet (.NET 10 SDK, not an npm
   workspace). Design: `docs/architecture/csharp-analyzers.md`.
 
+The repo is an Nx workspace: every package has a `project.json` with the same target names (`format-check`,
+`lint`, `typecheck`, `build`, `test`, `package`, `bench`), and the root `project.json` (project `workspace`)
+holds the repo-wide checks. `npm run affected` runs every check a change reaches; `npx nx run <project>:<target>`
+runs one. See CONTRIBUTING.md#nx.
+
 Read the design doc before changing a rule's behavior. All three plugins implement the same rules; a change to
 one rule's behavior belongs in all of them, or the difference is recorded in `docs/architecture/python-plugin.md`
 or `docs/architecture/csharp-analyzers.md`.
@@ -25,7 +30,8 @@ or `docs/architecture/csharp-analyzers.md`.
 | `docs/architecture/`                                                   | Design docs                                                                             |
 | `examples/typescript/ordering-service/`                                | Example DDD service that must pass every rule (test fixture and reference layout)       |
 | `examples/typescript/ordering-service-violations/`                     | One file per rule that breaks it, headed `// expect: ddd/<rule>`                        |
-| `scripts/`                                                             | Repo-level gates: licenses, package size                                                |
+| `scripts/`                                                             | Repo-level gates: licenses, package size, changelogs, CI affected-job selection         |
+| `nx.json`, `project.json`, `packages/*/project.json`                   | Nx workspace: targets, their inputs (what `nx affected` diffs) and caching              |
 | `packages/python-plugin/src/flake8_ddd/rules/`                         | One module per rule (`DDD00N`), registered in `rules/__init__.py`                       |
 | `packages/python-plugin/src/flake8_ddd/layers.py`                      | File classification; `settings.py` holds the defaults and `[tool.ddd]` loading          |
 | `packages/python-plugin/tests/`                                        | pytest: one suite per rule in `rules/`, plus settings, CLI, plugin, examples            |
@@ -45,12 +51,15 @@ or `docs/architecture/csharp-analyzers.md`.
 - Rules use `createRule` from `src/utils/create-rule.ts` and classify files with `getContextLayerInfo(context)` from `src/utils/layers.ts`. Never parse paths in a rule directly.
 - Every layout default (folders, kinds, sub-folders) must stay overridable through `settings.ddd`.
 - Re-run `npm run bench` after adding or changing a rule and compare with `packages/eslint-plugin/bench/BASELINE.md`.
-- Add a changeset (`npm run changeset`) for any user-facing package change. All packages are pre-1.0; the
+- Add a changeset (`npm run changeset`) for any user-facing package change; CI fails a PR that changes a package's
+  `published` files (project.json) without one, or without a CHANGELOG.md bullet for Python and C#. All packages are pre-1.0; the
   version policy is in CONTRIBUTING.md#versioning.
 - Do not lower coverage thresholds, the package size budget or the benchmark budget to get a change through; raise them only with a stated reason.
 - TypeScript is pinned to 6.0.x because typescript-eslint does not support TypeScript 7 yet.
 - Keep the author fields, LICENSE and NOTICE in sync. Author: David (https://github.com/davidpeled).
 - Keep secrets out of this repo.
+- A target that reads files outside its package (examples, docs) lists them in its `inputs` in `project.json`,
+  or `nx affected` skips it when only those files change.
 
 ## Rules when editing the Python plugin
 
@@ -82,14 +91,20 @@ or `docs/architecture/csharp-analyzers.md`.
 - The package has no dependencies; keep it that way.
 - Re-run the benchmark (`dotnet run -c Release --project bench/DomainDrivenDesign.Analyzers.Bench -- --files 1000`)
   after changing a rule and compare with `bench/BASELINE.md`.
-- Not published yet; a tag-driven release workflow (`csharp-v<version>`) comes later. A user-facing change gets a
+- Releases are tag-driven (`csharp-v<version>`), not Changesets. A user-facing change gets a
   bullet under `## Unreleased` in `packages/csharp-analyzers/CHANGELOG.md`. A PR that only touches C# still needs
   an empty changeset.
 
 ## CI
 
-- `ci.yml`: `npm run check` on Node 22 and 24, rule benchmark, Python plugin checks on 3.11 and 3.14,
-  Python benchmark, C# analyzers checks and benchmark on .NET 10, changeset present. The `PR checks` job aggregates them for branch protection (`.github/rulesets/main.json`).
+- `ci.yml`: the `Workspace` job (format, changelogs, changeset present, a changelog entry for every package whose
+  `published` files change unless the PR has the `no-changelog` label) runs `scripts/ci-affected.mjs`, which
+  asks `nx affected` which package jobs the change reaches; those jobs run only their affected Nx tasks through
+  `.github/actions/nx`: the ESLint plugin on Node 22 and 24, the Python plugin on 3.11 and 3.14, the C#
+  analyzers on .NET 10, and each package's rule benchmark. A change to `nx.json` or `ci.yml` runs everything.
+  The `PR checks` job aggregates them for branch protection (`.github/rulesets/main.json`); a skipped job passes.
 - `security.yml`: npm audit, signatures, license check, pip-audit, NuGet audit, dependency review, CodeQL, OSV (same scans as the author's other repos). See SECURITY.md.
 - `release.yml`: Changesets version PR, then npm publish of `eslint-plugin-domain-driven-design` with provenance (trusted publishing, `npm` environment). See CONTRIBUTING.md.
-- `release-python.yml`: on a `python-v*` tag, checks, builds and publishes `flake8-domain-driven-design` to PyPI (trusted publishing, `pypi` environment).
+- `release-python.yml`: on a `python-v*` tag, runs the Nx checks, builds and publishes `flake8-domain-driven-design` to PyPI (trusted publishing, `pypi` environment).
+- `tag-csharp.yml`: on a push to main that bumps the C# `<Version>`, creates the `csharp-v<version>` tag and dispatches `release-csharp.yml` on it.
+- `release-csharp.yml`: on a `csharp-v*` tag (pushed or dispatched), runs the Nx checks, packs and publishes `DomainDrivenDesign.Analyzers` to nuget.org (trusted publishing, `nuget` environment, `NUGET_USER` secret).

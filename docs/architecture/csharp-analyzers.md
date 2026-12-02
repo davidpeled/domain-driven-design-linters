@@ -1,7 +1,7 @@
 # C# analyzers: design
 
-Status: implemented in `packages/csharp-analyzers` (2026-11-30), version 0.1.0, not yet published to
-nuget.org ([TODO](../../README.md#todo-publish-the-c-analyzers-to-nugetorg)).
+Status: implemented in `packages/csharp-analyzers` (2026-11-30), published to nuget.org as 0.1.0
+(2026-12-02).
 How to adopt it in a project: [docs/csharp-analyzers/getting-started.md](../csharp-analyzers/getting-started.md).
 
 `DomainDrivenDesign.Analyzers` brings the rules of [`eslint-plugin-domain-driven-design`](eslint-plugin.md) and
@@ -33,7 +33,7 @@ design decision, not a mechanical edit), and checks that need the whole solution
 | Settings     | `ddd.*` keys in a global analyzer config (`.globalconfig`), plus MSBuild's `ProjectDir`                    |
 | Dev tooling  | .NET 10 SDK, xUnit, coverlet (line and branch thresholds), `dotnet format`, warnings as errors             |
 | Package      | `DomainDrivenDesign.Analyzers` on nuget.org, assembly and root namespace `DomainDrivenDesign.Analyzers`    |
-| Release      | Planned: nuget.org trusted publishing (OIDC) from a `release-csharp.yml` workflow, on a `csharp-v*` tag    |
+| Release      | nuget.org trusted publishing (OIDC) from a `release-csharp.yml` workflow, on a `csharp-v*` tag             |
 
 Roslyn 4.8 is the compiler of the .NET 8 SDK and Visual Studio 2022 17.8. .NET 8 reached end of support in
 November 2026, but many projects still build with it, and newer compilers load older analyzers, so building
@@ -361,8 +361,8 @@ attached and warnings as errors, which tests the packaged `build/` props and the
   `dotnet list package --vulnerable --include-transitive`); CodeQL gains `csharp`; OSV-Scanner already scans
   every lock file recursively and picks up `packages.lock.json`; Dependabot updates NuGet packages weekly.
 - Changesets is npm-only. C# releases are versioned in the analyzer's `.csproj`, noted in
-  `packages/csharp-analyzers/CHANGELOG.md`. Publishing comes in a later change: a `release-csharp.yml`
-  workflow on a `csharp-v*` tag (trusted publishing, a `nuget` environment), mirroring `release-python.yml`.
+  `packages/csharp-analyzers/CHANGELOG.md`, and published on a `csharp-v*` tag by `release-csharp.yml`
+  (trusted publishing, a `nuget` environment), mirroring `release-python.yml`.
 - No license gate for C#: the package redistributes nothing (Roslyn comes from the compiler).
 
 ## Limits
@@ -380,9 +380,8 @@ attached and warnings as errors, which tests the packaged `build/` props and the
 
 ## Rollout
 
-All eight rules shipped together in 0.1.0 with docs, tests and violation fixtures. Remaining before the first
-nuget.org release: the release workflow, the one-time trusted-publishing setup, then a `csharp-v0.1.0` tag (see the
-README checklist).
+All eight rules shipped together in 0.1.0 with docs, tests and violation fixtures, published to nuget.org on
+2026-12-02 by `release-csharp.yml` (trusted publishing, `nuget` environment with a required reviewer).
 
 ## Open questions
 

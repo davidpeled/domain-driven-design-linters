@@ -34,15 +34,22 @@ npm install
 npm run check   # build, package size, format, lint, typecheck, tests + coverage
 ```
 
+The repo is an [Nx](https://nx.dev) workspace: each package is an Nx project (`project.json`) with the same
+targets (`format-check`, `lint`, `typecheck`, `build`, `test`, `package`, `bench`), whatever its language.
+`npx nx affected -t test` runs only the tests a change reaches, `npx nx run python-plugin:test` runs one
+package's, and results are cached locally. See [CONTRIBUTING.md](CONTRIBUTING.md#nx).
+
 ## Scripts
 
 | Command                     | What it does                                             |
 | --------------------------- | -------------------------------------------------------- |
-| `npm run build`             | Build every package to `dist/`                           |
-| `npm run test`              | Run every package's tests (Vitest)                       |
-| `npm run test:coverage`     | Run tests with coverage (fails below the thresholds)     |
-| `npm run typecheck`         | Type-check every package                                 |
-| `npm run lint` / `lint:fix` | Lint the whole repo                                      |
+| `npm run build`             | Build the ESLint plugin to `dist/`                       |
+| `npm run test`              | Run the ESLint plugin's tests with coverage (Vitest)     |
+| `npm run typecheck`         | Type-check the ESLint plugin and the TS example service  |
+| `npm run lint` / `lint:fix` | Lint the repo's TypeScript and scripts                   |
+| `npm run affected`          | Run the checks of every package a change reaches (Nx)    |
+| `npm run check:all`         | Run every package's checks (needs uv and the .NET SDK)   |
+| `npm run graph`             | Show the Nx project graph                                |
 | `npm run format`            | Format with Prettier                                     |
 | `npm run new-rule <name>`   | Scaffold a new ESLint rule (source, test, doc, registry) |
 | `npm run audit`             | Check dependencies for known vulnerabilities (CVEs)      |
@@ -69,7 +76,7 @@ packages/
   python-plugin/     flake8 plugin and ddd-lint CLI (Python, uv; not an npm workspace)
   csharp-analyzers/  Roslyn analyzers NuGet package (.NET; not an npm workspace)
 .changeset/          Versioning and changelogs (Changesets)
-.github/workflows/   CI (check, benchmark, Python checks, C# checks), Security (npm audit, pip-audit, NuGet audit, dependency review, CodeQL, licenses, OSV), Release (Changesets + npm publish) and Release (Python plugin, PyPI)
+.github/workflows/   CI (check, benchmark, Python checks, C# checks), Security (npm audit, pip-audit, NuGet audit, dependency review, CodeQL, licenses, OSV), Release (Changesets + npm publish), Release (Python plugin, PyPI) and Release (C# analyzers, nuget.org)
 ```
 
 New packages go in `packages/<name>` and are picked up automatically by the `workspaces` field in the root `package.json`.
@@ -80,11 +87,11 @@ Add a reference to the root `tsconfig.json` for each new TypeScript package.
 Each package is versioned and released on its own, with the same version scheme and changelog layout
 ([CONTRIBUTING.md](CONTRIBUTING.md#versioning)):
 
-| Package                              | Version in                                           | Changelog entry                       | Released by                                      |
-| ------------------------------------ | ---------------------------------------------------- | ------------------------------------- | ------------------------------------------------ |
-| `eslint-plugin-domain-driven-design` | `packages/eslint-plugin/package.json`                | a changeset (`npm run changeset`)     | merging the "chore: version packages" PR (npm)   |
-| `flake8-domain-driven-design`        | `packages/python-plugin/pyproject.toml`              | `## Unreleased` in its `CHANGELOG.md` | a `python-v<version>` tag (PyPI)                 |
-| `DomainDrivenDesign.Analyzers`       | `<Version>` in `DomainDrivenDesign.Analyzers.csproj` | `## Unreleased` in its `CHANGELOG.md` | no workflow yet (nuget.org, `csharp-v<version>`) |
+| Package                              | Version in                                           | Changelog entry                       | Released by                                    |
+| ------------------------------------ | ---------------------------------------------------- | ------------------------------------- | ---------------------------------------------- |
+| `eslint-plugin-domain-driven-design` | `packages/eslint-plugin/package.json`                | a changeset (`npm run changeset`)     | merging the "chore: version packages" PR (npm) |
+| `flake8-domain-driven-design`        | `packages/python-plugin/pyproject.toml`              | `## Unreleased` in its `CHANGELOG.md` | a `python-v<version>` tag (PyPI)               |
+| `DomainDrivenDesign.Analyzers`       | `<Version>` in `DomainDrivenDesign.Analyzers.csproj` | `## Unreleased` in its `CHANGELOG.md` | a `csharp-v<version>` tag (nuget.org)          |
 
 See [CONTRIBUTING.md](CONTRIBUTING.md#release-process) for the steps.
 
@@ -119,24 +126,23 @@ tick it in the PR that finishes it.
 
 ### TODO: publish the C# analyzers to nuget.org
 
-`DomainDrivenDesign.Analyzers` 0.1.0 is built, tested and packed in CI but **not published yet**, and the release
-workflow comes in a later PR.
+`DomainDrivenDesign.Analyzers` 0.1.0 is published on nuget.org (2026-12-02); one check left.
 
-- [ ] Merge the PR that adds the C# analyzers and check that its new CI jobs pass on GitHub
+- [x] Merge the PR that adds the C# analyzers and check that its new CI jobs pass on GitHub
       (`C# analyzers`, `C# rule benchmark`, `NuGet audit (C# analyzers)`, `CodeQL (csharp)`).
-- [ ] Apply the updated ruleset so those checks are required:
+- [x] Apply the updated ruleset so those checks are required:
       `gh api -X PUT repos/davidpeled/domain-driven-design-linters/rulesets/<id> --input .github/rulesets/main.json`.
-- [ ] Pin `actions/setup-dotnet` to a commit SHA in `ci.yml` and `security.yml`, like the other actions (it
-      uses the `v6` tag for now, marked `TODO`).
-- [ ] Add `release-csharp.yml`, mirroring `release-python.yml`: on a `csharp-v*` tag, check that the tag matches
+- [x] Pin `actions/setup-dotnet` to a commit SHA in `ci.yml` and `security.yml`, like the other actions.
+- [x] Add `release-csharp.yml`, mirroring `release-python.yml`: on a `csharp-v*` tag, check that the tag matches
       `<Version>` in the analyzer's `.csproj`, run the checks, `dotnet pack`, and push to nuget.org with trusted
       publishing (`NuGet/login` pinned to a commit SHA, `nuget` environment, `id-token: write`).
-- [ ] On nuget.org, add a trusted publishing policy (account menu, Trusted Publishing): owner `davidpeled`,
-      repository `domain-driven-design-linters`, workflow `release-csharp.yml`, environment `nuget`. Reserve the
+- [x] On nuget.org, add a trusted publishing policy (account menu, Trusted Publishing): owner `davidpeled`,
+      repository `domain-driven-design-linters`, workflow `release-csharp.yml`, environment `nuget`, package
+      `DomainDrivenDesign.Analyzers`. Reserve the
       `DomainDrivenDesign.` ID prefix if you want it.
-- [ ] In the repository settings, create the `nuget` environment (optionally with required reviewers) with a
+- [x] In the repository settings, create the `nuget` environment (optionally with required reviewers) with a
       `NUGET_USER` secret holding your nuget.org profile name (not your email).
-- [ ] Tag the merge commit and push it: `git tag csharp-v0.1.0 && git push origin csharp-v0.1.0`.
+- [x] Tag the merge commit and push it: `git tag csharp-v0.1.0 && git push origin csharp-v0.1.0`.
 - [ ] Check that `dotnet add package DomainDrivenDesign.Analyzers` works in a new project and that a file in
       the wrong layer gets `DDD001` on `dotnet build`.
 
