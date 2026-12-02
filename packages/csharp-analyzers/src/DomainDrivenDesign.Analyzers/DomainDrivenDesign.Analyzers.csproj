@@ -9,9 +9,9 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
 
     <PackageId>DomainDrivenDesign.Analyzers</PackageId>
-    <Version>0.1.0</Version>
-    <Description>Roslyn analyzers that enforce Domain-Driven Design architecture boundaries in C#: where code lives, which layer may depend on which, and that dependencies go through ports.</Description>
-    <PackageTags>analyzers;roslyn;ddd;domain-driven-design;architecture;clean-architecture;hexagonal;ports-and-adapters</PackageTags>
+    <Version>0.1.1</Version>
+    <Description>Roslyn analyzers that enforce Domain-Driven Design architecture in C#: files live in the right layer (domain, application, infrastructure, presentation), layers only depend inward, and services depend on ports, not adapters. Eight rules (DDD001-DDD008), reported in dotnet build and the IDE, configured through .globalconfig. No runtime dependencies.</Description>
+    <PackageTags>analyzers;roslyn;roslyn-analyzer;linter;static-analysis;code-analysis;csharp;dotnet;ddd;domain-driven-design;architecture;clean-architecture;onion-architecture;hexagonal;ports-and-adapters;layered-architecture</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageProjectUrl>https://github.com/davidpeled/domain-driven-design-linters/tree/main/packages/csharp-analyzers#readme</PackageProjectUrl>

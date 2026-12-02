@@ -193,13 +193,10 @@ Changesets does not handle NuGet either. To release `DomainDrivenDesign.Analyzer
 3. `.github/workflows/release-csharp.yml` checks that the tag matches the version and that the changelog has an
    entry for it, runs the checks, packs, and pushes to nuget.org with trusted publishing.
 
-> **TODO:** the first nuget.org release has not happened yet. The steps are tracked in the
-> [README's next goals](README.md#todo-publish-the-c-analyzers-to-nugetorg).
-
 One-time setup: on nuget.org, add a trusted publishing policy (account menu > Trusted Publishing) with owner
-`davidpeled`, repository `domain-driven-design-linters`, workflow `release-csharp.yml` and environment `nuget`.
+`davidpeled`, repository `domain-driven-design-linters`, workflow `release-csharp.yml`, environment `nuget` and package `DomainDrivenDesign.Analyzers`.
 In the repository settings, create the `nuget` environment (optionally with required reviewers) with a
-`NUGET_USER` secret holding your nuget.org profile name (not your email). No API key is stored: `NuGet/login`
+`NUGET_USER` secret holding your nuget.org profile name (not your email); the environment requires your approval and only accepts `csharp-v*` tags. No API key is stored: `NuGet/login`
 exchanges the workflow's OIDC token for a short-lived one.
 
 ### Manual release (fallback)
