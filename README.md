@@ -119,22 +119,23 @@ tick it in the PR that finishes it.
 
 ### TODO: publish the C# analyzers to nuget.org
 
-`DomainDrivenDesign.Analyzers` 0.1.0 is built, tested and packed in CI but **not published yet**.
+`DomainDrivenDesign.Analyzers` 0.1.0 is published on nuget.org (2026-12-02); one check left.
 
 - [x] Merge the PR that adds the C# analyzers and check that its new CI jobs pass on GitHub
       (`C# analyzers`, `C# rule benchmark`, `NuGet audit (C# analyzers)`, `CodeQL (csharp)`).
-- [ ] Apply the updated ruleset so those checks are required:
+- [x] Apply the updated ruleset so those checks are required:
       `gh api -X PUT repos/davidpeled/domain-driven-design-linters/rulesets/<id> --input .github/rulesets/main.json`.
 - [x] Pin `actions/setup-dotnet` to a commit SHA in `ci.yml` and `security.yml`, like the other actions.
 - [x] Add `release-csharp.yml`, mirroring `release-python.yml`: on a `csharp-v*` tag, check that the tag matches
       `<Version>` in the analyzer's `.csproj`, run the checks, `dotnet pack`, and push to nuget.org with trusted
       publishing (`NuGet/login` pinned to a commit SHA, `nuget` environment, `id-token: write`).
-- [ ] On nuget.org, add a trusted publishing policy (account menu, Trusted Publishing): owner `davidpeled`,
-      repository `domain-driven-design-linters`, workflow `release-csharp.yml`, environment `nuget`. Reserve the
+- [x] On nuget.org, add a trusted publishing policy (account menu, Trusted Publishing): owner `davidpeled`,
+      repository `domain-driven-design-linters`, workflow `release-csharp.yml`, environment `nuget`, package
+      `DomainDrivenDesign.Analyzers`. Reserve the
       `DomainDrivenDesign.` ID prefix if you want it.
-- [ ] In the repository settings, create the `nuget` environment (optionally with required reviewers) with a
+- [x] In the repository settings, create the `nuget` environment (optionally with required reviewers) with a
       `NUGET_USER` secret holding your nuget.org profile name (not your email).
-- [ ] Tag the merge commit and push it: `git tag csharp-v0.1.0 && git push origin csharp-v0.1.0`.
+- [x] Tag the merge commit and push it: `git tag csharp-v0.1.0 && git push origin csharp-v0.1.0`.
 - [ ] Check that `dotnet add package DomainDrivenDesign.Analyzers` works in a new project and that a file in
       the wrong layer gets `DDD001` on `dotnet build`.
 

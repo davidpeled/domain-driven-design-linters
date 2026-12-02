@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.1.1
+
+### Patch Changes
+
+- nuget.org package page: a fuller description (the four layers, the eight rules, where they report, how to configure) and more search tags. No change to the rules.
+
 ## 0.1.0
 
 ### Minor Changes
