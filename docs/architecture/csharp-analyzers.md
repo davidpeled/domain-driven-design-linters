@@ -1,7 +1,7 @@
 # C# analyzers: design
 
-Status: implemented in `packages/csharp-analyzers` (2026-11-30), version 0.1.0, not yet published to
-nuget.org ([TODO](../../README.md#todo-publish-the-c-analyzers-to-nugetorg)).
+Status: implemented in `packages/csharp-analyzers` (2026-11-30), published to nuget.org as 0.1.0
+(2026-12-02).
 How to adopt it in a project: [docs/csharp-analyzers/getting-started.md](../csharp-analyzers/getting-started.md).
 
 `DomainDrivenDesign.Analyzers` brings the rules of [`eslint-plugin-domain-driven-design`](eslint-plugin.md) and
@@ -380,9 +380,8 @@ attached and warnings as errors, which tests the packaged `build/` props and the
 
 ## Rollout
 
-All eight rules shipped together in 0.1.0 with docs, tests and violation fixtures. Remaining before the first
-nuget.org release: the one-time trusted-publishing setup, then a `csharp-v0.1.0` tag (see the
-README checklist).
+All eight rules shipped together in 0.1.0 with docs, tests and violation fixtures, published to nuget.org on
+2026-12-02 by `release-csharp.yml` (trusted publishing, `nuget` environment with a required reviewer).
 
 ## Open questions
 
