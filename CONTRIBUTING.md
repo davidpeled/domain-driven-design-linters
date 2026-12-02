@@ -144,6 +144,13 @@ newest version is not the package's version.
   `## Unreleased` to the new version and adds an empty `## Unreleased` above it. These PRs still need an
   empty changeset (`npx changeset add --empty`) for the CI check.
 
+A PR that changes what a package publishes needs that entry; CI's `Check changelog entries` step
+(`scripts/check-changelog-entries.mjs`) fails without it. What a package publishes is the `published` input in its
+`project.json`: its sources, manifest (`package.json`, `pyproject.toml`, `Directory.Build.props`), README, LICENSE
+and NOTICE. Tests, docs, examples, benchmarks and lock files never need one. For a change that ships but changes
+nothing for users (a README typo, a refactor), add the `no-changelog` label to the PR instead. The release bot's
+version PR and Dependabot's PRs are exempt.
+
 ## Release process
 
 Releases are automated with [Changesets](https://github.com/changesets/changesets) and the
