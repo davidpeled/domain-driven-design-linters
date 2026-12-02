@@ -23,17 +23,19 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present",
-    "test:coverage": "npm run test:coverage --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p examples/typescript/ordering-service/tsconfig.json",
-    "lint": "eslint . --max-warnings 0",
+    "build": "nx run eslint-plugin:build",
+    "test": "nx run eslint-plugin:test",
+    "typecheck": "nx run eslint-plugin:typecheck",
+    "lint": "nx run-many -t lint -p workspace eslint-plugin",
     "lint:fix": "eslint . --fix --max-warnings 0",
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "format:check": "nx run workspace:format-check",
     "new-rule": "npm run new-rule -w eslint-plugin-domain-driven-design --",
-    "bench": "npm run bench -w eslint-plugin-domain-driven-design --",
-    "check": "npm run build && npm run check:size && npm run check:changelogs && npm run format:check && npm run lint && npm run typecheck && npm run test:coverage",
+    "bench": "nx run eslint-plugin:bench",
+    "check": "nx run-many -t format-check changelogs lint typecheck build test package -p workspace eslint-plugin",
+    "check:all": "nx run-many -t format-check lint typecheck build test package changelogs",
+    "affected": "nx affected -t format-check lint typecheck build test package changelogs",
+    "graph": "nx graph",
     "audit": "npm audit --omit=dev --audit-level=moderate && npm audit --audit-level=high",
     "check:licenses": "node scripts/check-licenses.mjs",
     "check:size": "node scripts/check-package-size.mjs",
@@ -48,9 +50,13 @@
     "@types/node": "^22.20.7",
     "eslint": "^10.0.0",
     "eslint-plugin-eslint-plugin": "^7.6.2",
+    "nx": "24.0.7",
     "prettier": "^3.10.1",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
+  },
+  "nx": {
+    "includedScripts": []
   }
 }

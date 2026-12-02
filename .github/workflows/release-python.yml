@@ -46,12 +46,12 @@ jobs:
             echo "::error::packages/python-plugin/CHANGELOG.md has no \"## ${version}\" heading."
             exit 1
           fi
-      - run: uv sync --locked
-      - run: uv run ruff check .
-      - run: uv run mypy
-      - run: uv run coverage run -m pytest
-      - run: uv run coverage report
-      - run: uv build
+      # The same Nx targets as CI: ruff format and lint, mypy, tests with the coverage threshold, then the wheel
+      # and sdist in dist/ with the wheel size budget (packages/python-plugin/project.json).
+      - uses: ./.github/actions/nx
+        with:
+          project: python-plugin
+          targets: format-check lint typecheck test package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-dist
