@@ -93,4 +93,5 @@ or `docs/architecture/csharp-analyzers.md`.
 - `security.yml`: npm audit, signatures, license check, pip-audit, NuGet audit, dependency review, CodeQL, OSV (same scans as the author's other repos). See SECURITY.md.
 - `release.yml`: Changesets version PR, then npm publish of `eslint-plugin-domain-driven-design` with provenance (trusted publishing, `npm` environment). See CONTRIBUTING.md.
 - `release-python.yml`: on a `python-v*` tag, checks, builds and publishes `flake8-domain-driven-design` to PyPI (trusted publishing, `pypi` environment).
-- `release-csharp.yml`: on a `csharp-v*` tag, checks, packs and publishes `DomainDrivenDesign.Analyzers` to nuget.org (trusted publishing, `nuget` environment, `NUGET_USER` secret).
+- `tag-csharp.yml`: on a push to main that bumps the C# `<Version>`, creates the `csharp-v<version>` tag and dispatches `release-csharp.yml` on it.
+- `release-csharp.yml`: on a `csharp-v*` tag (pushed or dispatched), checks, packs and publishes `DomainDrivenDesign.Analyzers` to nuget.org (trusted publishing, `nuget` environment, `NUGET_USER` secret).
