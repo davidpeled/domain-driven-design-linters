@@ -53,4 +53,5 @@ runs:
         else
           mode=(run-many)
         fi
-        npx nx "${mode[@]}" -t "${targets[@]}" --exclude="*,!${PROJECT}" --output-style=static "${args[@]}"
+        # `--` keeps task arguments such as the benchmarks' `--files` away from Nx's own flags.
+        npx nx "${mode[@]}" -t "${targets[@]}" --exclude="*,!${PROJECT}" --output-style=static -- "${args[@]}"
