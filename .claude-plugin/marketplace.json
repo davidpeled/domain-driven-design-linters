@@ -1,0 +1,37 @@
+{
+  "name": "domain-driven-design-linters",
+  "description": "Skills that add the Domain-Driven Design linters (ESLint, flake8, Roslyn) to your project and set how strictly they fail.",
+  "owner": {
+    "name": "David",
+    "url": "https://github.com/davidpeled"
+  },
+  "metadata": {
+    "description": "Skills that add the Domain-Driven Design linters (ESLint, flake8, Roslyn) to your project and set how strictly they fail."
+  },
+  "plugins": [
+    {
+      "name": "ddd-eslint",
+      "source": "./plugins/ddd-eslint",
+      "description": "Add eslint-plugin-domain-driven-design to a TypeScript or JavaScript project and choose the rule severity (error recommended).",
+      "version": "0.1.0",
+      "category": "linting",
+      "tags": ["ddd", "eslint", "typescript", "architecture"]
+    },
+    {
+      "name": "ddd-python",
+      "source": "./plugins/ddd-python",
+      "description": "Add flake8-domain-driven-design (flake8 plugin or ddd-lint CLI) to a Python project and choose whether problems fail the run (error recommended).",
+      "version": "0.1.0",
+      "category": "linting",
+      "tags": ["ddd", "python", "flake8", "architecture"]
+    },
+    {
+      "name": "ddd-csharp",
+      "source": "./plugins/ddd-csharp",
+      "description": "Add the DomainDrivenDesign.Analyzers NuGet package to a .NET solution and choose the diagnostic severity (error recommended).",
+      "version": "0.1.0",
+      "category": "linting",
+      "tags": ["ddd", "csharp", "dotnet", "roslyn", "architecture"]
+    }
+  ]
+}

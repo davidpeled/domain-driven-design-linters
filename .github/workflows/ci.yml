@@ -60,11 +60,11 @@ jobs:
             base=""
           fi
           echo "base=${base}" >> "$GITHUB_OUTPUT"
-      # Format (Prettier, whole repo), lint of the repo scripts, changelog shapes.
+      # Format (Prettier, whole repo), lint of the repo scripts, changelog shapes, plugin marketplace.
       - uses: ./.github/actions/nx
         with:
           project: workspace
-          targets: format-check lint changelogs
+          targets: format-check lint changelogs marketplace
           base: ${{ steps.base.outputs.base }}
       - name: Decide which package jobs run
         id: affected
