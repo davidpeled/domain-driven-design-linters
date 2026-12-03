@@ -1,0 +1,13 @@
+{
+  "name": "ddd-eslint",
+  "version": "0.1.0",
+  "description": "Add eslint-plugin-domain-driven-design to a TypeScript or JavaScript project and choose the rule severity (error recommended).",
+  "author": {
+    "name": "David",
+    "url": "https://github.com/davidpeled"
+  },
+  "homepage": "https://github.com/davidpeled/domain-driven-design-linters#ai-assistant-plugins",
+  "repository": "https://github.com/davidpeled/domain-driven-design-linters",
+  "license": "MIT",
+  "keywords": ["ddd", "domain-driven-design", "linter", "architecture", "eslint"]
+}

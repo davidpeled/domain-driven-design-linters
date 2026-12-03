@@ -1,0 +1,13 @@
+{
+  "name": "ddd-python",
+  "version": "0.1.0",
+  "description": "Add flake8-domain-driven-design (flake8 plugin or ddd-lint CLI) to a Python project and choose whether problems fail the run (error recommended).",
+  "author": {
+    "name": "David",
+    "url": "https://github.com/davidpeled"
+  },
+  "homepage": "https://github.com/davidpeled/domain-driven-design-linters#ai-assistant-plugins",
+  "repository": "https://github.com/davidpeled/domain-driven-design-linters",
+  "license": "MIT",
+  "keywords": ["ddd", "domain-driven-design", "linter", "architecture", "python"]
+}
