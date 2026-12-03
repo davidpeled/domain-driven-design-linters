@@ -33,6 +33,15 @@
       "command": "node scripts/check-licenses.mjs",
       "cache": true,
       "inputs": ["{workspaceRoot}/scripts/check-licenses.mjs", "{workspaceRoot}/package-lock.json"]
+    },
+    "marketplace": {
+      "command": "node scripts/check-marketplace.mjs",
+      "cache": true,
+      "inputs": [
+        "{workspaceRoot}/scripts/check-marketplace.mjs",
+        "{workspaceRoot}/.claude-plugin/**/*",
+        "{workspaceRoot}/plugins/**/*"
+      ]
     }
   }
 }

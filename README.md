@@ -20,6 +20,65 @@ a setting, and the changelog says so; a patch version only fixes bugs. Rule name
 Adding the Python linter to your own project: [docs/python-plugin/getting-started.md](docs/python-plugin/getting-started.md).
 Adding the C# analyzers: [docs/csharp-analyzers/getting-started.md](docs/csharp-analyzers/getting-started.md).
 
+## AI assistant plugins
+
+This repository is also a plugin marketplace for [Claude Code](https://code.claude.com/docs/en/discover-plugins)
+and [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/plugins-finding-installing).
+Each plugin has a skill that installs one linter in your project, maps your folder layout to its settings and
+sets the severity you choose. It recommends **error**, so a layer violation fails the lint run or the build;
+pick warn instead to adopt the rules step by step.
+
+| Plugin       | Skill              | Sets up                                                                          |
+| ------------ | ------------------ | -------------------------------------------------------------------------------- |
+| `ddd-eslint` | `setup-ddd-eslint` | `eslint-plugin-domain-driven-design` in a flat ESLint config (`error` or `warn`) |
+| `ddd-python` | `setup-ddd-python` | `flake8-domain-driven-design` with flake8 or `ddd-lint` (`error` or `warn`)      |
+| `ddd-csharp` | `setup-ddd-csharp` | `DomainDrivenDesign.Analyzers` and `dotnet_diagnostic.DDD00N.severity` lines     |
+
+**Claude Code.** Add the marketplace once, then install the plugins you need:
+
+```sh
+/plugin marketplace add davidpeled/domain-driven-design-linters
+/plugin install ddd-eslint@domain-driven-design-linters
+/plugin install ddd-python@domain-driven-design-linters
+/plugin install ddd-csharp@domain-driven-design-linters
+```
+
+The same works from a shell with `claude plugin marketplace add ...` and `claude plugin install ...`. Then ask
+"set up the DDD linter in this project", or run the skill directly: `/ddd-eslint:setup-ddd-eslint error`.
+
+To offer the marketplace to everyone working in a repository, add it to that repository's
+`.claude/settings.json`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "domain-driven-design-linters": {
+      "source": { "source": "github", "repo": "davidpeled/domain-driven-design-linters" }
+    }
+  },
+  "enabledPlugins": { "ddd-eslint@domain-driven-design-linters": true }
+}
+```
+
+**GitHub Copilot CLI.** Copilot reads the same marketplace file:
+
+```sh
+copilot plugin marketplace add davidpeled/domain-driven-design-linters
+copilot plugin install ddd-eslint@domain-driven-design-linters
+```
+
+Inside a session, `/plugin marketplace add davidpeled/domain-driven-design-linters` and
+`/plugin install ddd-eslint@domain-driven-design-linters` do the same. Swap in `ddd-python` or `ddd-csharp` for
+the other linters.
+
+**GitHub Copilot in VS Code.** Run **Chat: Manage Plugin Marketplaces** from the Command Palette, choose
+**Add Marketplace...** and enter `davidpeled/domain-driven-design-linters`. Then open the chat customizations,
+search for `ddd` and install the plugin you need. **Chat: Install Plugin from Source** with
+`davidpeled/domain-driven-design-linters` also works without adding the marketplace.
+
+The marketplace is `.claude-plugin/marketplace.json` and the plugins are in [`plugins/`](plugins);
+`npm run check:marketplace` checks that they agree.
+
 ## Requirements
 
 - Node.js 22.18+ (the current LTS is recommended; `.nvmrc` points nvm/fnm at it)
@@ -56,6 +115,7 @@ package's, and results are cached locally. See [CONTRIBUTING.md](CONTRIBUTING.md
 | `npm run check:licenses`    | Check dependency licenses against the allow-lists        |
 | `npm run check:size`        | Check the npm package size budget (after a build)        |
 | `npm run check:changelogs`  | Check every package's CHANGELOG.md against its version   |
+| `npm run check:marketplace` | Check the AI assistant plugin marketplace and its skills |
 | `npm run changeset`         | Record a release note for a package change               |
 | `npm run release`           | Build and publish changed packages to npm                |
 
@@ -71,6 +131,7 @@ examples/
   typescript/        Example DDD service that passes every rule, plus one broken file per rule (test fixtures)
   python/            The same for the Python plugin
   csharp/            The same for the C# analyzers
+plugins/             Claude Code and GitHub Copilot plugins (one setup skill per linter), listed in .claude-plugin/
 packages/
   eslint-plugin/     ESLint plugin (npm workspace)
   python-plugin/     flake8 plugin and ddd-lint CLI (Python, uv; not an npm workspace)

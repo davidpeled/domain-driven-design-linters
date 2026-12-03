@@ -42,6 +42,7 @@ or `docs/architecture/csharp-analyzers.md`.
 | `packages/csharp-analyzers/tests/`                                     | xunit: one suite per rule in `Rules/`, plus settings, layers, package, examples         |
 | `docs/csharp-analyzers/`                                               | `getting-started.md` and one doc page per rule                                          |
 | `examples/csharp/`                                                     | Same ordering service and violations for C# (`// expect: DDD00N`)                       |
+| `.claude-plugin/marketplace.json`, `plugins/`                          | Claude Code and Copilot plugin marketplace: one setup skill per linter                  |
 
 ## Rules when editing this repo
 
@@ -108,3 +109,12 @@ or `docs/architecture/csharp-analyzers.md`.
 - `release-python.yml`: on a `python-v*` tag, runs the Nx checks, builds and publishes `flake8-domain-driven-design` to PyPI (trusted publishing, `pypi` environment).
 - `tag-csharp.yml`: on a push to main that bumps the C# `<Version>`, creates the `csharp-v<version>` tag and dispatches `release-csharp.yml` on it.
 - `release-csharp.yml`: on a `csharp-v*` tag (pushed or dispatched), runs the Nx checks, packs and publishes `DomainDrivenDesign.Analyzers` to nuget.org (trusted publishing, `nuget` environment, `NUGET_USER` secret).
+
+## Rules when editing the AI assistant plugins
+
+- `.claude-plugin/marketplace.json` lists every folder in `plugins/`; each plugin's `.claude-plugin/plugin.json`
+  repeats its entry's `name`, `version` and `description`. `npm run check:marketplace` checks this, and
+  `claude plugin validate .` checks the schema.
+- A skill tells users how to install and configure a package, so when a package's install steps, settings or
+  rule codes change, update its `plugins/ddd-*/skills/*/SKILL.md` in the same PR, and bump the plugin's
+  version in both files.

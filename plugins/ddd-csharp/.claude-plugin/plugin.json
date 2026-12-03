@@ -1,0 +1,13 @@
+{
+  "name": "ddd-csharp",
+  "version": "0.1.0",
+  "description": "Add the DomainDrivenDesign.Analyzers NuGet package to a .NET solution and choose the diagnostic severity (error recommended).",
+  "author": {
+    "name": "David",
+    "url": "https://github.com/davidpeled"
+  },
+  "homepage": "https://github.com/davidpeled/domain-driven-design-linters#ai-assistant-plugins",
+  "repository": "https://github.com/davidpeled/domain-driven-design-linters",
+  "license": "MIT",
+  "keywords": ["ddd", "domain-driven-design", "linter", "architecture", "csharp"]
+}
