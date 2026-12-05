@@ -110,8 +110,8 @@ code, list it in `RuleRegistry`, and add `tests/.../Rules/<Name>Tests.cs`,
    a rule. The Security workflow (`.github/workflows/security.yml`, see [SECURITY.md](SECURITY.md)) runs on
    every PR too.
 4. Review: [@davidpeled](https://github.com/davidpeled) is the code owner for the whole repo
-   (`.github/CODEOWNERS`) and is requested for review automatically. To make that review
-   required, set approvals to 1 and enable "Require review from Code Owners" in the `main` ruleset.
+   (`.github/CODEOWNERS`) and is requested for review automatically. The `main` ruleset requires
+   that approval (1 approval, from a code owner, after the last push) and every required check.
 
 ## Versioning
 
@@ -169,10 +169,11 @@ Releases are automated with [Changesets](https://github.com/changesets/changeset
 2. **Workflow permissions**: Settings > Actions > General > Workflow permissions >
    "Read and write permissions" and "Allow GitHub Actions to create and approve pull requests".
 3. **Protect `main`** (Settings > Rules > Rulesets, target `main`):
-   - Require a pull request before merging, dismiss stale approvals, require conversation
-     resolution. Approvals are 0 while there is a single maintainer (GitHub does not let authors
-     approve their own PRs); raise to 1 with "Require review from Code Owners" once there is a
-     second maintainer.
+   - Require a pull request before merging with 1 approval, "Require review from Code Owners" and
+     approval of the most recent push; dismiss stale approvals, require conversation resolution.
+   - Bypass list: the Admin role, "For pull requests only". GitHub does not let authors approve
+     their own PRs, so this lets the single maintainer merge their own PRs; direct pushes to `main`
+     stay blocked for everyone.
    - Require status checks to pass, with branches up to date: `PR checks` (CI; it fails when
      any CI job fails), `npm audit`, `pip-audit (Python plugin)`, `NuGet audit (C# analyzers)`,
      `Dependency review`, `CodeQL (javascript-typescript)`, `CodeQL (python)`, `CodeQL (csharp)`,
