@@ -1,5 +1,11 @@
 # eslint-plugin-domain-driven-design
 
+## 0.1.1
+
+### Patch Changes
+
+- f84959d: Bump `@typescript-eslint/utils` to ^8.75.0.
+
 ## 0.1.0
 
 ### Minor Changes
