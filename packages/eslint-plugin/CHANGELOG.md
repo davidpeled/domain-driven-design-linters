@@ -1,5 +1,11 @@
 # eslint-plugin-domain-driven-design
 
+## 0.1.2
+
+### Patch Changes
+
+- 5950392: Raise the `@typescript-eslint/utils` dependency to `^8.76.0`.
+
 ## 0.1.1
 
 ### Patch Changes
