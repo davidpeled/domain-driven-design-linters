@@ -3,3 +3,5 @@ coverage
 package-lock.json
 .changeset/*.md
 .nx
+# NuGet lock files are written by dotnet restore and Dependabot, which drop the final newline.
+**/packages.lock.json
