@@ -1,6 +1,6 @@
 {
   "name": "eslint-plugin-domain-driven-design",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "ESLint rules that enforce Domain-Driven Design architecture boundaries",
   "author": {
     "name": "David",
